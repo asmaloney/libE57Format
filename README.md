@@ -14,7 +14,7 @@ If you are using this library in commercial software, please [contribute to the 
 
 Open source licensing legally allows your organization to just take and not give anything back. It is, however, not good for anyone if the open source ecosystem is starved of support & contributions. Eventually creators & maintainers will simply give up...
 
-Over the many years I've worked on this library, I have received precisely _zero_ contributions (PRs, documentation updates, improved testing, financial support) from the many million-/billion-dollar companies who use it in their software.
+Over the many years I've worked on this library, I have received precisely **one** financial contribution and **zero** other contributions (PRs, documentation updates, improved testing) from the many million-/billion-dollar companies who use it in their software.
 
 Surely if a small company like [Benaco](https://benaco.com/) can afford to [sponsor](#commercial) this project, your company can too!
 
@@ -81,7 +81,7 @@ This is a fork of [E57RefImpl](https://sourceforge.net/projects/e57-3d-imgfmt/).
 
 The original code had not been touched in several years and I wanted to make changes to compile it on macOS. Forking it gave me more freedom to update the code and make changes as required. Everything was stripped out except the main implementation for reading & writing E57 files.
 
-- I changed the name of the project so that it is not confused with the **E57RefImpl** project.
+- I changed the name of the project so that it would not be confused with the **E57RefImpl** project.
 - I changed the main include file's name from `E57Foundation.h` to `E57Format.h` to make sure there is no inclusion confusion.
 - Versions of **libE57Format** started at 2.0.
 - I fixed it to compile and run on macOS.
@@ -94,7 +94,7 @@ Many, many other changes were made prior to the first release of this fork, and 
 
 [Jiri Hörner](https://github.com/ptc-jhoerner) added the E57Simple API from the old reference implementation and updated it.
 
-This _Simple API_ has evolved since this original port to fix some problems and to make it more foolproof & easier to use. Please see the [CHANGELOG](CHANGELOG.md) for version 3.
+This _Simple API_ has changed significantly since this original port to fix some problems and to make it more foolproof & easier to use. Please see the [CHANGELOG](CHANGELOG.md) from version 3.0 on.
 
 ## Projects Using libE57Format
 
@@ -115,7 +115,10 @@ These projects use hard forks of libE57Format:
 
 #### 💰 Sponsors
 
+Thank you to the following companies for supporting this project financially:
+
 - [Benaco](https://benaco.com/) (Nov 2026-present) - share your E57 laser scan files as easily accessible photorealistic virtual tours
+- _Anonymous Big Company_ (Nov 2026)
 
 There are many other commercial products using libE57Format. If any of them would like to sponsor the project and be listed here, please <a href="mailto:asmaloney@gmail.com?subject=libE57Format Sponsorship">contact Andy</a>.
 
@@ -129,11 +132,11 @@ Given that I'm an independent developer without funding, financial support is ap
 
 ### ✍ Write About The Project
 
-If you find the project useful, spread the word! Articles, mastodon posts, tweets, blog posts, instagram photos - whatever you're into. Please include a referral back to the repository page: https://github.com/asmaloney/libE57Format
+If you find the project useful, spread the word! Articles, mastodon posts, threads, tweets, blog posts, instagram photos - whatever you're into. Please include a referral back to the repository page: https://github.com/asmaloney/libE57Format
 
 ### ⭐️ Add a Star
 
-If you found this project useful, please consider starring it! It helps me gauge how useful this project is.
+If you found this project useful, please consider starring it! It helps me gauge how much this project is being used (and therefore how much time to expend on it).
 
 ### ☝ Raise Issues
 
@@ -145,6 +148,10 @@ I am happy to review any [pull requests](https://github.com/asmaloney/libE57Form
 
 Note that I will not accept everything, but I welcome discussion. If you are proposing a big change, please raise it as [an issue](https://github.com/asmaloney/libE57Format/issues) first for discussion.
 
+#### Generative "AI"
+
+This project does not accept generative "AI" code or documentation.
+
 #### Formatting
 
 This project uses [clang-format](https://clang.llvm.org/docs/ClangFormat.html) to format the code. There is a cmake target (_e57-clang-format_) - which runs _clang-format_ on the source files. After changes have been made, and before you submit your pull request, please run the following:
@@ -153,13 +160,9 @@ This project uses [clang-format](https://clang.llvm.org/docs/ClangFormat.html) t
 cmake --build . --target e57-clang-format
 ```
 
-#### Generative "AI" PRs
-
-I am not accepting generative "AI" code into this library at this time.
-
 ### 📖 Documentation
 
-The [documentation](https://github.com/asmaloney/libE57Format) is a bit old and could use some lovin'. You can submit changes over in the [libE57Format-docs](https://github.com/asmaloney/libE57Format-docs) repository.
+The [documentation](https://github.com/asmaloney/libE57Format) is a bit old and could use some lovin'. You can submit changes over in the [libE57Format-docs](https://github.com/asmaloney/libE57Format-docs) repository, or here if the docs are in the source files.
 
 ## License
 

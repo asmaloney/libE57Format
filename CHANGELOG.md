@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- The padding at the end of data packets was always tested for zeros in `DataPacket::verify()`. Since this is not critical, make it an `E57_VALIDATION_LEVEL` 2 check. This is in line with what we do for IndexPackets.
+
 - {standards conformance} **E57SimpleData:** For each of these groups of fields, if any one of them is defined, the whole group must be defined. ([#386](https://github.com/asmaloney/libE57Format/pull/386))
   - cartesianXField / cartesianYField / cartesianZField (Standard: 8.4.4.2)
   - sphericalRangeField / sphericalAzimuthField / sphericalElevationField (Standard: 8.4.4.2)

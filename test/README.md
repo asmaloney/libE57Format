@@ -29,6 +29,8 @@ A couple of minor tests can run without this test data, but for more complete co
 
 ## Adding New Tests
 
+**Note:** This project does not accept generative "AI" code or documentation.
+
 If the tests being added require data from the testing data repository, then the name of the test suite needs to end with `Data`. These tests will be skipped if the data files are not available.
 
 e.g.

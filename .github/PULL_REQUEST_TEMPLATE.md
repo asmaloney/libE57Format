@@ -1,9 +1,10 @@
-_NOTE:_ libE57Format will not accept generative "AI" PRs at this time
+_NOTE:_ This project does not accept generative "AI" code or documentation.
 
 ## Type
 
 - [ ] New feature
 - [ ] Bug fix
+- [ ] Fix for standards conformance
 - [ ] Refactor
 - [ ] Documentation/formatting
 
@@ -22,4 +23,3 @@ _NOTE:_ libE57Format will not accept generative "AI" PRs at this time
 ## Checklist
 
 - [ ] The included code and/or docs were written by a human
-- [ ] If including code changes, clang-format was run on the code

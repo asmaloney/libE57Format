@@ -4,6 +4,8 @@
 
 libE57Format is a C++ library which provides read & write support for the ASTM-standard [E57 file format](https://www.astm.org/e2807-11r19e01.html) on Linux, macOS, and Windows. E57 files store 3D point cloud data (produced by 3D imaging systems such as laser scanners), attributes associated with 3D point data (color & intensity), and 2D images (photos taken using a 3D imaging system).
 
+**NOTE:** The `master` branch is now working on version **4.0.0** which is going to change the API (see [Planning for 4.0](#363)). For 3.5, please see the [3.5.0 tag](https://github.com/asmaloney/libE57Format/tree/v3.5.0).
+
 ## Documentation
 
 The doxygen-generated documentation may be [found here](https://asmaloney.github.io/libE57Format-docs/). These docs are generated and saved in the [libE57Format-docs](https://github.com/asmaloney/libE57Format-docs) repo.

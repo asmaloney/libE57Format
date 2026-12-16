@@ -39,9 +39,9 @@ project(E57Format
     DESCRIPTION
         "E57Format is a library to read and write E57 files"
     LANGUAGES
-    CXX
+        CXX
     VERSION
-        3.5.0
+        4.0.0
 )
 
 string(TOUPPER ${PROJECT_NAME} PROJECT_NAME_UPPERCASE)

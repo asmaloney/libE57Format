@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 4.0.0 - _(in progress)_
+
+### Fixed
+
+- Fix reading of massive scans (single scan with &gt;~4.3 billion points) on 64-bit builds. This modifies the API by changing some `unsigned int` returns in `CompressedVectorReader` to `size_t`. This also makes `CompressedVectorReader` consistent with `CompressedVectorWriter`. ([#381](https://github.com/asmaloney/libE57Format/pull/381)) (Thanks Matze!)
+
 ## [3.5.0](https://github.com/asmaloney/libE57Format/releases/tag/v3.5.0) - 2026-12-10
 
 ### Added

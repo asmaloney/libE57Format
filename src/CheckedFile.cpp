@@ -95,14 +95,6 @@
 
 using namespace e57;
 
-// These extra definitions are required in C++11.
-// In C++17, "static constexpr" is implicitly inline, so these are not required.
-constexpr size_t CheckedFile::physicalPageSizeLog2;
-constexpr size_t CheckedFile::physicalPageSize;
-constexpr uint64_t CheckedFile::physicalPageSizeMask;
-constexpr size_t CheckedFile::logicalPageSize;
-constexpr size_t CheckedFile::cacheMaxPageCount;
-
 namespace
 {
    inline uint32_t swap_uint32( uint32_t val )

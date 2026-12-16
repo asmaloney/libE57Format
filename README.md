@@ -22,7 +22,7 @@ Surely if a small company like [Benaco](https://benaco.com/) can afford to [spon
 
 ## Requirements
 
-- a [C++14](https://en.cppreference.com/w/cpp/14) compatible compiler
+- a [C++20](https://en.cppreference.com/w/cpp/20) compatible compiler
 - [CMake](https://cmake.org/) >= 3.15
 - [clang-format](https://clang.llvm.org/docs/ClangFormat.html) for code formatting
 - (_optional_) [ccache](https://ccache.dev/) to speed up rebuilds
@@ -88,7 +88,7 @@ The original code had not been touched in several years and I wanted to make cha
 - Versions of **libE57Format** started at 2.0.
 - I fixed it to compile and run on macOS.
 - It no longer depends on [Boost](https://www.boost.org/).
-- It now requires [C++14](https://en.cppreference.com/w/cpp/14). (Version 2.x required [C++11](https://en.cppreference.com/w/cpp/11).)
+- It now requires [C++20](https://en.cppreference.com/w/cpp/20). (Version 3.x required [C++14](https://en.cppreference.com/w/cpp/14) and 2.x required [C++11](https://en.cppreference.com/w/cpp/11).)
 
 Many, many other changes were made prior to the first release of this fork, and it has diverged significantly since. See the [CHANGELOG](CHANGELOG.md) and git history for details.
 

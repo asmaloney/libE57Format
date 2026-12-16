@@ -10,7 +10,7 @@ add_executable(testE57)
 
 target_compile_features(${PROJECT_NAME}
     PRIVATE
-    cxx_std_14
+    cxx_std_20
 )
 
 set_target_properties(testE57

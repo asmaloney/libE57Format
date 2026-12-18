@@ -1,24 +1,9 @@
 // libE57Format testing Copyright © 2022 Andy Maloney <asmaloney@gmail.com>
 // SPDX-License-Identifier: BSL-1.0
 
-#include <sys/stat.h>
+#include <filesystem>
 
 #include "TestData.h"
-
-namespace
-{
-   bool dirExists( const std::string &inPath )
-   {
-      struct stat info = {};
-
-      if ( stat( inPath.c_str(), &info ) != 0 )
-      {
-         return false;
-      }
-
-      return info.st_mode & S_IFDIR;
-   }
-}
 
 namespace TestData
 {
@@ -36,6 +21,6 @@ namespace TestData
 
    bool Exists()
    {
-      return dirExists( TestData::Path() );
+      return std::filesystem::exists( TestData::Path() );
    }
 }

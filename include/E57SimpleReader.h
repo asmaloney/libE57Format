@@ -58,14 +58,6 @@ namespace e57
       /// @param [in] options Options to be used for the file
       Reader( const ustring &filePath, const ReaderOptions &options );
 
-      /// @brief Reader constructor (deprecated)
-      /// @param [in] filePath Path to E57 file
-      /// @deprecated Will be removed in 4.0. Use Reader( const ustring &, const ReaderOptions & )
-      /// instead.
-      [[deprecated( "Will be removed in 4.0. Use Reader( const ustring, const ReaderOptions & "
-                    ")." )]] // TODO Remove in 4.0
-      explicit Reader( const ustring &filePath );
-
       /// @brief Returns true if the file is open
       bool IsOpen() const;
 

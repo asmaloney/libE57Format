@@ -36,11 +36,6 @@ namespace e57
    {
    }
 
-   // Note that this constructor is deprecated (see header).
-   Reader::Reader( const ustring &filePath ) : Reader( filePath, {} )
-   {
-   }
-
    bool Reader::IsOpen() const
    {
       return impl_->IsOpen();

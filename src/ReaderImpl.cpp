@@ -860,10 +860,6 @@ namespace e57
       data3DHeader.pointFields.cartesianInvalidStateField =
          proto.isDefined( "cartesianInvalidState" );
 
-      // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-      data3DHeader.pointFields.pointRangeMinimum = 0.0;
-      data3DHeader.pointFields.pointRangeMaximum = 0.0;
-
       if ( proto.isDefined( "cartesianX" ) )
       {
          const auto cartesianXProto = proto.get( "cartesianX" );
@@ -881,15 +877,6 @@ namespace e57
             {
                const ScaledIntegerNode scaledCartesianX( cartesianXProto );
                const double scale = scaledCartesianX.scale();
-               const double offset = scaledCartesianX.offset();
-               const int64_t minimum = scaledCartesianX.minimum();
-               const int64_t maximum = scaledCartesianX.maximum();
-
-               // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-               data3DHeader.pointFields.pointRangeMinimum =
-                  static_cast<double>( minimum ) * scale + offset;
-               data3DHeader.pointFields.pointRangeMaximum =
-                  static_cast<double>( maximum ) * scale + offset;
 
                data3DHeader.pointFields.pointRangeNodeType = NumericalNodeType::ScaledInteger;
                data3DHeader.pointFields.pointRangeScale = scale;
@@ -900,10 +887,6 @@ namespace e57
             case TypeFloat:
             {
                const FloatNode floatCartesianX( cartesianXProto );
-
-               // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-               data3DHeader.pointFields.pointRangeMinimum = floatCartesianX.minimum();
-               data3DHeader.pointFields.pointRangeMaximum = floatCartesianX.maximum();
 
                if ( floatCartesianX.precision() == PrecisionSingle )
                {
@@ -934,10 +917,6 @@ namespace e57
       data3DHeader.pointFields.sphericalInvalidStateField =
          proto.isDefined( "sphericalInvalidState" );
 
-      // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-      data3DHeader.pointFields.angleMinimum = 0.0;
-      data3DHeader.pointFields.angleMaximum = 0.0;
-
       if ( data3DHeader.pointFields.sphericalRangeField )
       {
          const auto sphericalRangeProto = proto.get( "sphericalRange" );
@@ -955,15 +934,6 @@ namespace e57
             {
                const ScaledIntegerNode scaledSphericalRange( sphericalRangeProto );
                const double scale = scaledSphericalRange.scale();
-               const double offset = scaledSphericalRange.offset();
-               const int64_t minimum = scaledSphericalRange.minimum();
-               const int64_t maximum = scaledSphericalRange.maximum();
-
-               // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-               data3DHeader.pointFields.pointRangeMinimum =
-                  static_cast<double>( minimum ) * scale + offset;
-               data3DHeader.pointFields.pointRangeMaximum =
-                  static_cast<double>( maximum ) * scale + offset;
 
                data3DHeader.pointFields.pointRangeNodeType = NumericalNodeType::ScaledInteger;
                data3DHeader.pointFields.pointRangeScale = scale;
@@ -974,10 +944,6 @@ namespace e57
             case TypeFloat:
             {
                const FloatNode floatSphericalRange( sphericalRangeProto );
-
-               // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-               data3DHeader.pointFields.pointRangeMinimum = floatSphericalRange.minimum();
-               data3DHeader.pointFields.pointRangeMaximum = floatSphericalRange.maximum();
 
                if ( floatSphericalRange.precision() == PrecisionSingle )
                {
@@ -1009,15 +975,6 @@ namespace e57
             {
                const ScaledIntegerNode scaledSphericalAzimuth( sphericalAzimuthProto );
                const double scale = scaledSphericalAzimuth.scale();
-               const double offset = scaledSphericalAzimuth.offset();
-               const int64_t minimum = scaledSphericalAzimuth.minimum();
-               const int64_t maximum = scaledSphericalAzimuth.maximum();
-
-               // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-               data3DHeader.pointFields.angleMinimum =
-                  static_cast<double>( minimum ) * scale + offset;
-               data3DHeader.pointFields.angleMaximum =
-                  static_cast<double>( maximum ) * scale + offset;
 
                data3DHeader.pointFields.angleNodeType = NumericalNodeType::ScaledInteger;
                data3DHeader.pointFields.angleScale = scale;
@@ -1028,10 +985,6 @@ namespace e57
             case TypeFloat:
             {
                const FloatNode floatSphericalAzimuth( sphericalAzimuthProto );
-
-               // Deprecated - will be removed in 4.0 (see PointStandardizedFieldsAvailable)
-               data3DHeader.pointFields.angleMinimum = floatSphericalAzimuth.minimum();
-               data3DHeader.pointFields.angleMaximum = floatSphericalAzimuth.maximum();
 
                if ( floatSphericalAzimuth.precision() == PrecisionSingle )
                {

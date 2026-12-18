@@ -421,12 +421,6 @@ namespace e57
    {
    }
 
-   // Note that this constructor is deprecated (see header).
-   Writer::Writer( const ustring &filePath, const ustring &coordinateMetadata ) :
-      Writer( filePath, WriterOptions{ {}, coordinateMetadata } )
-   {
-   }
-
    bool Writer::IsOpen() const
    {
       return impl_->IsOpen();

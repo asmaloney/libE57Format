@@ -61,16 +61,6 @@ namespace e57
       /// @param [in] options Options to be used for the file
       Writer( const ustring &filePath, const WriterOptions &options );
 
-      /// @brief Writer constructor (deprecated)
-      /// @param [in] filePath Path to E57 file
-      /// @param [in] coordinateMetadata Information describing the Coordinate Reference System to
-      /// be used for the file
-      /// @deprecated Will be removed in 4.0. Use Writer( const ustring &filePath, const
-      /// WriterOptions &options ) instead.
-      [[deprecated(
-         "Will be removed in 4.0. Use Writer( ustring, WriterOptions )." )]] // TODO Remove in 4.0
-      explicit Writer( const ustring &filePath, const ustring &coordinateMetadata = {} );
-
       /// @brief Returns true if the file is open
       bool IsOpen() const;
 

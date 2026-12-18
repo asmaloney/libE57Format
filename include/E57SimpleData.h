@@ -340,20 +340,6 @@ namespace e57
       /// Indicates that the PointRecord sphericalInvalidState field is active
       bool sphericalInvalidStateField = false;
 
-      /// @brief Indicates that the PointRecord cartesian and range fields should be configured with
-      /// this minimum value e.g. E57_FLOAT_MIN or E57_DOUBLE_MIN.
-      /// @details If using a ScaledIntegerNode then this needs to be a minimum range value.
-      /// @deprecated Will be removed in 4.0. This field is superceded by the more fine-grained
-      /// cartesianBounds or sphericalBounds.rangeMinimum on Data3D.
-      double pointRangeMinimum = DOUBLE_MIN;
-
-      /// @brief Indicates that the PointRecord cartesian and range fields should be configured with
-      /// this maximum value e.g. E57_FLOAT_MAX or E57_DOUBLE_MAX.
-      /// @details If using a ScaledIntegerNode then this needs to be a maximum range value.
-      /// @deprecated Will be removed in 4.0. This field is superceded by the more fine-grained
-      /// cartesianBounds or sphericalBounds.rangeMaximum on Data3D.
-      double pointRangeMaximum = DOUBLE_MAX;
-
       /// @brief Controls the type of Node used for the PointRecord cartesian and range fields
       /// @details Accepts NumericalNodeType::ScaledInteger, NumericalNodeType::Float, and
       /// NumericalNodeType::Double.
@@ -363,20 +349,6 @@ namespace e57
       /// @details If pointRangeNodeType == NumericalNodeType::ScaledInteger, it will use this value
       /// to scale the numbers and it must be > 0.0.
       double pointRangeScale = 0.0;
-
-      /// @brief Indicates that the PointRecord angle fields should be configured with this minimum
-      /// value E57_FLOAT_MIN or E57_DOUBLE_MIN.
-      /// @details If using a ScaledIntegerNode then this needs to be a minimum angle value.
-      /// @deprecated Will be removed in 4.0. This field is superceded by the more fine-grained
-      /// sphericalBounds on Data3D.
-      double angleMinimum = DOUBLE_MIN;
-
-      /// @brief Indicates that the PointRecord angle fields should be configured with this maximum
-      /// value e.g. E57_FLOAT_MAX or E57_DOUBLE_MAX.
-      /// @details If using a ScaledIntegerNode then this needs to be a maximum angle value.
-      /// @deprecated Will be removed in 4.0. This field is superceded by the more fine-grained
-      /// sphericalBounds on Data3D.
-      double angleMaximum = DOUBLE_MAX;
 
       /// @brief Controls the type of Node used for the PointRecord angle fields
       /// @details Accepts NumericalNodeType::ScaledInteger, NumericalNodeType::Float, and
@@ -672,13 +644,6 @@ namespace e57
    using Data3DPointsFloat = Data3DPointsData_t<float>;
    using Data3DPointsDouble = Data3DPointsData_t<double>;
 
-   /// @deprecated Will be removed in 4.0. Use e57::Data3DPointsFloat.
-   using Data3DPointsData [[deprecated( "Will be removed in 4.0. Use Data3DPointsFloat." )]] =
-      Data3DPointsData_t<float>;
-   /// @deprecated Will be removed in 4.0. Use e57::Data3DPointsDouble.
-   using Data3DPointsData_d [[deprecated( "Will be removed in 4.0. Use Data3DPointsDouble." )]] =
-      Data3DPointsData_t<double>;
-
    extern template struct Data3DPointsData_t<float>;
    extern template struct Data3DPointsData_t<double>;
 
@@ -868,16 +833,6 @@ namespace e57
       ImageJPEG = 1,    ///< JPEG format image data.
       ImagePNG = 2,     ///< PNG format image data.
       ImageMaskPNG = 3, ///< PNG format image mask.
-
-      /// @deprecated Will be removed in 4.0. Use e57::ImageNone.
-      E57_NO_IMAGE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ImageNone." ) = ImageNone,
-      /// @deprecated Will be removed in 4.0. Use e57::ImageJPEG.
-      E57_JPEG_IMAGE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ImageJPEG." ) = ImageJPEG,
-      /// @deprecated Will be removed in 4.0. Use e57::ImagePNG.
-      E57_PNG_IMAGE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ImagePNG." ) = ImagePNG,
-      /// @deprecated Will be removed in 4.0. Use e57::ImageMaskPNG.
-      E57_PNG_IMAGE_MASK E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ImageMaskPNG." ) =
-         ImageMaskPNG,
    };
 
    /// @brief Identifies the representation for the image data
@@ -888,21 +843,5 @@ namespace e57
       ProjectionPinhole = 2,     ///< PinholeRepresentation for the image data
       ProjectionSpherical = 3,   ///< SphericalRepresentation for the image data
       ProjectionCylindrical = 4, ///< CylindricalRepresentation for the image data
-
-      /// @deprecated Will be removed in 4.0. Use e57::ProjectionNone.
-      E57_NO_PROJECTION E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ProjectionNone." ) =
-         ProjectionNone,
-      /// @deprecated Will be removed in 4.0. Use e57::ProjectionVisual.
-      E57_VISUAL E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ProjectionVisual." ) =
-         ProjectionVisual,
-      /// @deprecated Will be removed in 4.0. Use e57::ProjectionPinhole.
-      E57_PINHOLE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ProjectionPinhole." ) =
-         ProjectionPinhole,
-      /// @deprecated Will be removed in 4.0. Use e57::ProjectionSpherical.
-      E57_SPHERICAL E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ProjectionSpherical." ) =
-         ProjectionSpherical,
-      /// @deprecated Will be removed in 4.0. Use e57::ProjectionCylindrical.
-      E57_CYLINDRICAL E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use ProjectionCylindrical." ) =
-         ProjectionCylindrical,
    };
 } // end namespace e57

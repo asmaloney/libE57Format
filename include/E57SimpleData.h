@@ -55,15 +55,8 @@ namespace e57
       /// The Z coordinate of the translation (in meters)
       double z = 0.0;
 
-      bool operator==( const Translation &rhs ) const
-      {
-         return ( x == rhs.x ) && ( y == rhs.y ) && ( z == rhs.z );
-      }
-
-      bool operator!=( const Translation &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const Translation & ) const = default;
+      bool operator!=( const Translation & ) const = default;
 
       /// @brief Return "no translation".
       /// @returns A translation of (0.0, 0.0, 0.0).
@@ -88,15 +81,8 @@ namespace e57
       /// The k coefficient of the quaternion
       double z = 0.0;
 
-      bool operator==( const Quaternion &rhs ) const
-      {
-         return ( w == rhs.w ) && ( x == rhs.x ) && ( y == rhs.y ) && ( z == rhs.z );
-      }
-
-      bool operator!=( const Quaternion &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const Quaternion & ) const = default;
+      bool operator!=( const Quaternion & ) const = default;
 
       /// @brief Return the identity quaternion.
       /// @returns A quaternion of (1.0, 0.0, 0.0, 0.0).
@@ -115,15 +101,8 @@ namespace e57
       /// The translation point vector, t, of the transform
       Translation translation;
 
-      bool operator==( const RigidBodyTransform &rhs ) const
-      {
-         return ( rotation == rhs.rotation ) && ( translation == rhs.translation );
-      }
-
-      bool operator!=( const RigidBodyTransform &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const RigidBodyTransform & ) const = default;
+      bool operator!=( const RigidBodyTransform & ) const = default;
 
       /// @brief Returns a RigidBodyTransform without rotation or translation.
       static RigidBodyTransform identity()
@@ -150,17 +129,8 @@ namespace e57
       /// The maximum extent of the bounding box in the Z direction
       double zMaximum = DOUBLE_MAX;
 
-      bool operator==( const CartesianBounds &rhs ) const
-      {
-         return ( xMinimum == rhs.xMinimum ) && ( xMaximum == rhs.xMaximum ) &&
-                ( yMinimum == rhs.yMinimum ) && ( yMaximum == rhs.yMaximum ) &&
-                ( zMinimum == rhs.zMinimum ) && ( zMaximum == rhs.zMaximum );
-      }
-
-      bool operator!=( const CartesianBounds &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const CartesianBounds & ) const = default;
+      bool operator!=( const CartesianBounds & ) const = default;
    };
 
    /// @brief Stores the bounds of some data in spherical coordinates.
@@ -183,18 +153,8 @@ namespace e57
       /// The ending azimuth angle defining the extent of the bounding region  around the z axis
       double azimuthEnd;
 
-      bool operator==( const SphericalBounds &rhs ) const
-      {
-         return ( rangeMinimum == rhs.rangeMinimum ) && ( rangeMaximum == rhs.rangeMaximum ) &&
-                ( elevationMinimum == rhs.elevationMinimum ) &&
-                ( elevationMaximum == rhs.elevationMaximum ) &&
-                ( azimuthStart == rhs.azimuthStart ) && ( azimuthEnd == rhs.azimuthEnd );
-      }
-
-      bool operator!=( const SphericalBounds &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const SphericalBounds & ) const = default;
+      bool operator!=( const SphericalBounds & ) const = default;
    };
 
    /// @brief Stores the minimum and maximum of rowIndex, columnIndex, and returnIndex fields for a
@@ -216,17 +176,8 @@ namespace e57
       /// The maximum returnIndex value of any point represented by this IndexBounds object
       int64_t returnMaximum = 0;
 
-      bool operator==( const IndexBounds &rhs ) const
-      {
-         return ( rowMinimum == rhs.rowMinimum ) && ( rowMaximum == rhs.rowMaximum ) &&
-                ( columnMinimum == rhs.columnMinimum ) && ( columnMaximum == rhs.columnMaximum ) &&
-                ( returnMinimum == rhs.returnMinimum ) && ( returnMaximum == rhs.returnMaximum );
-      }
-
-      bool operator!=( const IndexBounds &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const IndexBounds & ) const = default;
+      bool operator!=( const IndexBounds & ) const = default;
    };
 
    /// @brief Specifies the limits for the value of signal intensity that a sensor is capable of
@@ -238,16 +189,8 @@ namespace e57
       /// The maximum producible intensity value. Unit is unspecified.
       double intensityMaximum = 0.0;
 
-      bool operator==( const IntensityLimits &rhs ) const
-      {
-         return ( intensityMinimum == rhs.intensityMinimum ) &&
-                ( intensityMaximum == rhs.intensityMaximum );
-      }
-
-      bool operator!=( const IntensityLimits &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const IntensityLimits & ) const = default;
+      bool operator!=( const IntensityLimits & ) const = default;
    };
 
    /// @brief Specifies the limits for the value of red, green, and blue color that a sensor is
@@ -269,20 +212,8 @@ namespace e57
       /// The maximum producible blue color value. Unit is unspecified.
       double colorBlueMaximum = 0.0;
 
-      bool operator==( const ColorLimits &rhs ) const
-      {
-         return ( colorRedMinimum == rhs.colorRedMinimum ) &&
-                ( colorRedMaximum == rhs.colorRedMaximum ) &&
-                ( colorGreenMinimum == rhs.colorGreenMinimum ) &&
-                ( colorGreenMaximum == rhs.colorGreenMaximum ) &&
-                ( colorBlueMinimum == rhs.colorBlueMinimum ) &&
-                ( colorBlueMaximum == rhs.colorBlueMaximum );
-      }
-
-      bool operator!=( const ColorLimits &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const ColorLimits & ) const = default;
+      bool operator!=( const ColorLimits & ) const = default;
    };
 
    /// @brief Encodes date and time.
@@ -299,16 +230,8 @@ namespace e57
       /// @details Shall be either 0 or 1.
       int32_t isAtomicClockReferenced = 0;
 
-      bool operator==( const DateTime &rhs ) const
-      {
-         return ( dateTimeValue == rhs.dateTimeValue ) &&
-                ( isAtomicClockReferenced == rhs.isAtomicClockReferenced );
-      }
-
-      bool operator!=( const DateTime &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const DateTime & ) const = default;
+      bool operator!=( const DateTime & ) const = default;
    };
 
    /// @brief Stores the top-level information for the XML section of the file.
@@ -777,17 +700,8 @@ namespace e57
       /// The image height (in pixels). Shall be positive.
       int32_t imageHeight = 0;
 
-      bool operator==( const VisualReferenceRepresentation &rhs ) const
-      {
-         return ( jpegImageSize == rhs.jpegImageSize ) && ( pngImageSize == rhs.pngImageSize ) &&
-                ( imageMaskSize == rhs.imageMaskSize ) && ( imageWidth == rhs.imageWidth ) &&
-                ( imageHeight == rhs.imageHeight );
-      }
-
-      bool operator!=( const VisualReferenceRepresentation &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const VisualReferenceRepresentation & ) const = default;
+      bool operator!=( const VisualReferenceRepresentation & ) const = default;
    };
 
    /// @brief Stores an image that is mapped from 3D using the pinhole camera projection model.
@@ -822,20 +736,8 @@ namespace e57
       /// The Y coordinate in the image of the principal point (in pixels).
       double principalPointY = 0.0;
 
-      bool operator==( const PinholeRepresentation &rhs ) const
-      {
-         return ( jpegImageSize == rhs.jpegImageSize ) && ( pngImageSize == rhs.pngImageSize ) &&
-                ( imageMaskSize == rhs.imageMaskSize ) && ( imageWidth == rhs.imageWidth ) &&
-                ( imageHeight == rhs.imageHeight ) && ( focalLength == rhs.focalLength ) &&
-                ( pixelWidth == rhs.pixelWidth ) && ( pixelHeight == rhs.pixelHeight ) &&
-                ( principalPointX == rhs.principalPointX ) &&
-                ( principalPointY == rhs.principalPointY );
-      }
-
-      bool operator!=( const PinholeRepresentation &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const PinholeRepresentation & ) const = default;
+      bool operator!=( const PinholeRepresentation & ) const = default;
    };
 
    /// @brief Stores an image that is mapped from 3D using a spherical projection model
@@ -860,18 +762,8 @@ namespace e57
       /// The height of a pixel in the image (in radians). Shall be positive.
       double pixelHeight = 0.0;
 
-      bool operator==( const SphericalRepresentation &rhs ) const
-      {
-         return ( jpegImageSize == rhs.jpegImageSize ) && ( pngImageSize == rhs.pngImageSize ) &&
-                ( imageMaskSize == rhs.imageMaskSize ) && ( imageWidth == rhs.imageWidth ) &&
-                ( imageHeight == rhs.imageHeight ) && ( pixelWidth == rhs.pixelWidth ) &&
-                ( pixelHeight == rhs.pixelHeight );
-      }
-
-      bool operator!=( const SphericalRepresentation &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const SphericalRepresentation & ) const = default;
+      bool operator!=( const SphericalRepresentation & ) const = default;
    };
 
    /// @brief Stores an image that is mapped from 3D using a cylindrical projection model.
@@ -905,19 +797,8 @@ namespace e57
       /// @details This is the intersection of the z = 0 plane with the image.
       double principalPointY = 0.0;
 
-      bool operator==( const CylindricalRepresentation &rhs ) const
-      {
-         return ( jpegImageSize == rhs.jpegImageSize ) && ( pngImageSize == rhs.pngImageSize ) &&
-                ( imageMaskSize == rhs.imageMaskSize ) && ( imageWidth == rhs.imageWidth ) &&
-                ( imageHeight == rhs.imageHeight ) && ( pixelWidth == rhs.pixelWidth ) &&
-                ( pixelHeight == rhs.pixelHeight ) && ( radius == rhs.radius ) &&
-                ( principalPointY == rhs.principalPointY );
-      }
-
-      bool operator!=( const CylindricalRepresentation &rhs ) const
-      {
-         return !operator==( rhs );
-      }
+      bool operator==( const CylindricalRepresentation & ) const = default;
+      bool operator!=( const CylindricalRepresentation & ) const = default;
    };
 
    /// @brief Stores an image from a camera

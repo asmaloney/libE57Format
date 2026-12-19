@@ -64,26 +64,6 @@ namespace e57
       TypeFloat = 6,            ///< FloatNode class
       TypeString = 7,           ///< StringNode class
       TypeBlob = 8,             ///< BlobNode class
-
-      /// @deprecated Will be removed in 4.0. Use e57::TypeStructure.
-      E57_STRUCTURE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeStructure." ) =
-         TypeStructure,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeVector.
-      E57_VECTOR E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeVector." ) = TypeVector,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeCompressedVector.
-      E57_COMPRESSED_VECTOR E57_DEPRECATED_ENUM(
-         "Will be removed in 4.0. Use TypeCompressedVector." ) = TypeCompressedVector,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeInteger.
-      E57_INTEGER E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeInteger." ) = TypeInteger,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeScaledInteger.
-      E57_SCALED_INTEGER E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeScaledInteger." ) =
-         TypeScaledInteger,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeFloat.
-      E57_FLOAT E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeFloat." ) = TypeFloat,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeString.
-      E57_STRING E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeString." ) = TypeString,
-      /// @deprecated Will be removed in 4.0. Use e57::TypeBlob.
-      E57_BLOB E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use TypeBlob." ) = TypeBlob
    };
 
    /// @brief The IEEE floating point number precisions supported
@@ -91,13 +71,6 @@ namespace e57
    {
       PrecisionSingle = 1, ///< 32 bit IEEE floating point number format
       PrecisionDouble = 2, ///< 64 bit IEEE floating point number format
-
-      /// @deprecated Will be removed in 4.0. Use e57::PrecisionSingle.
-      E57_SINGLE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use PrecisionSingle." ) =
-         PrecisionSingle,
-      /// @deprecated Will be removed in 4.0. Use e57::PrecisionDouble.
-      E57_DOUBLE E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use PrecisionDouble." ) =
-         PrecisionDouble
    };
 
    /// @brief Identifies the representations of memory elements API can transfer data to/from
@@ -114,29 +87,6 @@ namespace e57
       Real32 = 9,   ///< C++ float type
       Real64 = 10,  ///< C++ double type
       UString = 11, ///< Unicode UTF-8 std::string
-
-      /// @deprecated Will be removed in 4.0. Use e57::Int8.
-      E57_INT8 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Int8." ) = Int8,
-      /// @deprecated Will be removed in 4.0. Use e57::UInt8.
-      E57_UINT8 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use UInt8." ) = UInt8,
-      /// @deprecated Will be removed in 4.0. Use e57::Int16.
-      E57_INT16 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Int16." ) = Int16,
-      /// @deprecated Will be removed in 4.0. Use e57::UInt16.
-      E57_UINT16 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use UInt16." ) = UInt16,
-      /// @deprecated Will be removed in 4.0. Use e57::Int32.
-      E57_INT32 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Int32." ) = Int32,
-      /// @deprecated Will be removed in 4.0. Use e57::UInt32.
-      E57_UINT32 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use UInt32." ) = UInt32,
-      /// @deprecated Will be removed in 4.0. Use e57::Int64.
-      E57_INT64 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Int64." ) = Int64,
-      /// @deprecated Will be removed in 4.0. Use e57::Bool.
-      E57_BOOL E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Bool." ) = Bool,
-      /// @deprecated Will be removed in 4.0. Use e57::Real32.
-      E57_REAL32 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Real32." ) = Real32,
-      /// @deprecated Will be removed in 4.0. Use e57::Real64.
-      E57_REAL64 E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use Real64." ) = Real64,
-      /// @deprecated Will be removed in 4.0. Use e57::UString.
-      E57_USTRING E57_DEPRECATED_ENUM( "Will be removed in 4.0. Use UString." ) = UString
    };
 
    /// @brief Default checksum policies for e57::ReadChecksumPolicy
@@ -155,40 +105,10 @@ namespace e57
    /// @see e57::ChecksumPolicy
    using ReadChecksumPolicy = int;
 
-   /// @name Deprecated Checksum Policies
-   /// These have been replaced by the enum e57::ChecksumPolicy.
-   ///@{
-
-   /// @deprecated Will be removed in 4.0. Use ChecksumPolicy::ChecksumNone.
-   [[deprecated(
-      "Will be removed in 4.0. Use ChecksumPolicy::ChecksumNone." )]] // TODO Remove in 4.0
-   constexpr ReadChecksumPolicy CHECKSUM_POLICY_NONE = ChecksumNone;
-
-   /// @deprecated Will be removed in 4.0. Use ChecksumPolicy::ChecksumSparse.
-   [[deprecated(
-      "Will be removed in 4.0. Use ChecksumPolicy::ChecksumSparse." )]] // TODO Remove in 4.0
-   constexpr ReadChecksumPolicy CHECKSUM_POLICY_SPARSE = ChecksumSparse;
-
-   /// @deprecated Will be removed in 4.0. Use ChecksumPolicy::ChecksumHalf.
-   [[deprecated(
-      "Will be removed in 4.0. Use ChecksumPolicy::ChecksumHalf." )]] // TODO Remove in 4.0
-   constexpr ReadChecksumPolicy CHECKSUM_POLICY_HALF = ChecksumHalf;
-
-   /// @deprecated Will be removed in 4.0. Use ChecksumPolicy::ChecksumAll.
-   [[deprecated(
-      "Will be removed in 4.0. Use ChecksumPolicy::ChecksumAll." )]] // TODO Remove in 4.0
-   constexpr ReadChecksumPolicy CHECKSUM_POLICY_ALL = ChecksumAll;
-
-   ///@}
-
    /// @brief The URI of ASTM E57 v1.0 standard XML namespace
    /// @note Even though this URI does not point to a valid document, the standard (section 8.4.2.3)
    /// says that this is the required namespace.
    constexpr char VERSION_1_0_URI[] = "http://www.astm.org/COMMIT/E57/2010-e57-v1.0";
-
-   /// @deprecated Will be removed in 4.0. Use e57::VERSION_1_0_URI.
-   [[deprecated( "Will be removed in 4.0. Use e57::VERSION_1_0_URI." )]] // TODO Remove in 4.0
-   constexpr auto E57_V1_0_URI = VERSION_1_0_URI;
 
    /// @cond documentNonPublic   The following aren't documented
    // Minimum and maximum values for integers

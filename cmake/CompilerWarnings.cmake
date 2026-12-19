@@ -49,7 +49,6 @@ target_compile_options(${PROJECT_NAME}
         # Clang only
         $<${compiler_is_clang}:
         -Wdocumentation
-        -Wno-documentation-deprecated-sync  # because enumerator [[deprecated]] attribute is C++17
         >
         # GNU only
         $<${compiler_is_gnu}:
@@ -72,10 +71,6 @@ function (set_warn_everything)
             -Wno-c++98-compat
             -Wno-c++98-compat-pedantic
             -Wno-padded
-            >
-            # Clang only
-            $<${compiler_is_clang}:
-            -Wno-documentation-deprecated-sync  # because enumerator [[deprecated]] attribute is C++17
             >
     )
 endfunction ()

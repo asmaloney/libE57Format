@@ -324,8 +324,6 @@ namespace e57
          case ErrorConversionRequired:
             return "conversion required to assign element value, but not requested "
                    "(ErrorConversionRequired)";
-         case ErrorBadPathName:
-            return "E57 path name is not well formed (ErrorBadPathName)";
          case ErrorNotImplemented:
             return "functionality not implemented (ErrorNotImplemented)";
          case ErrorBadNodeDowncast:

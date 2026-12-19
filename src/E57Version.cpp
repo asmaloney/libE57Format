@@ -41,15 +41,4 @@ namespace e57
       astmMinor = E57_FORMAT_MINOR;
       libraryId = REVISION_ID;
    }
-
-   namespace Utilities
-   {
-      void getVersions( int &astmMajor, int &astmMinor, std::string &libraryId )
-      {
-         astmMajor = E57_FORMAT_MAJOR;
-         astmMinor = E57_FORMAT_MINOR;
-         libraryId = REVISION_ID;
-      }
-   }
-
 }

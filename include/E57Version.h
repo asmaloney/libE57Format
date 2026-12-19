@@ -57,16 +57,4 @@ namespace e57
       */
       E57_DLL void get( uint32_t &astmMajor, uint32_t &astmMinor, std::string &libraryId );
    }
-
-   namespace Utilities
-   {
-      /*!
-      @copydetails Version::get()
-      @deprecated Will be removed in 4.0. Use Version::get() or other functions in the Version
-      namespace.
-      */
-      [[deprecated( "Will be removed in 4.0. Use Version::get() or other functions in the Version "
-                    "namespace." )]] E57_DLL void
-         getVersions( int &astmMajor, int &astmMinor, std::string &libraryId );
-   }
 }

@@ -32,7 +32,6 @@
 
 #if defined( _WIN32 )
 #if defined( _MSC_VER )
-#include <codecvt> //  codecvt_utf8_utf16 is deprecated in C++17, removed in C++26
 #include <io.h>
 #define NOMINMAX // prevents <windows.h> to  #define min and max. Sigh ...
 // clang-format off: <windows.h> MUST be included before <stringapiset.h>
@@ -257,7 +256,6 @@ int CheckedFile::open64( const ustring &fileName, int flags, int mode )
 {
 #if defined( _MSC_VER )
    // Handle UTF-8 file names - Windows requires conversion to UTF-16
-#if ( ( defined( _MSVC_LANG ) && _MSVC_LANG >= 201703L ) || __cplusplus >= 201703L )
    // Ref:
    // https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-multibytetowidechar
    std::wstring widePath;
@@ -273,11 +271,6 @@ int CheckedFile::open64( const ustring &fileName, int flags, int mode )
       throw E57_EXCEPTION2( ErrorOpenFailed,
                             "Error in converting file name to UTF16. fileName=" + fileName );
    }
-#else
-   // Until C++17
-   std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-   std::wstring widePath = converter.from_bytes( fileName );
-#endif
 
    // Ref: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/sopen-s-wsopen-s
    int handle;

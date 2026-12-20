@@ -43,11 +43,9 @@ namespace e57
       elevationMaximum = HALF_PI;
    }
 
-   template <typename COORDTYPE>
+   template <std::floating_point COORDTYPE>
    Data3DPointsData_t<COORDTYPE>::Data3DPointsData_t( Data3D &data3D ) : _selfAllocated( true )
    {
-      static_assert( std::is_floating_point<COORDTYPE>::value, "Floating point type required." );
-
       _validateData3DNodeTypes( data3D );
 
       constexpr bool cIsFloat = std::is_same<COORDTYPE, float>::value;
@@ -173,10 +171,8 @@ namespace e57
       }
    }
 
-   template <typename COORDTYPE> Data3DPointsData_t<COORDTYPE>::~Data3DPointsData_t()
+   template <std::floating_point COORDTYPE> Data3DPointsData_t<COORDTYPE>::~Data3DPointsData_t()
    {
-      static_assert( std::is_floating_point<COORDTYPE>::value, "Floating point type required." );
-
       if ( !_selfAllocated )
       {
          return;

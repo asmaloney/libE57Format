@@ -524,10 +524,8 @@ namespace e57
    };
 
    /// @brief Stores pointers to user-provided buffers
-   template <typename COORDTYPE> struct Data3DPointsData_t
+   template <std::floating_point COORDTYPE> struct Data3DPointsData_t
    {
-      static_assert( std::is_floating_point<COORDTYPE>::value, "Floating point type required." );
-
       /// @brief Default constructor does not manage any memory, adjust min/max for floats, or
       /// validate data.
       Data3DPointsData_t() = default;

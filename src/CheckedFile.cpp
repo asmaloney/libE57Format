@@ -475,10 +475,9 @@ CheckedFile &CheckedFile::operator<<( double d )
    return writeFloatingPoint( d, 17 );
 }
 
-template <class FTYPE> CheckedFile &CheckedFile::writeFloatingPoint( FTYPE value, int precision )
+template <std::floating_point FTYPE>
+CheckedFile &CheckedFile::writeFloatingPoint( FTYPE value, int precision )
 {
-   static_assert( std::is_floating_point<FTYPE>::value, "Floating point type required." );
-
 #ifdef E57_VERBOSE
    std::cout << "CheckedFile::writeFloatingPoint, value=" << value << " precision=" << precision
              << std::endl;

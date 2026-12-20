@@ -46,12 +46,10 @@ namespace
    /// Also fills in:
    ///   - cartesian bounds
    ///   - spherical bounds
-   template <typename COORDTYPE>
+   template <std::floating_point COORDTYPE>
    void _fillMissingData( e57::Data3D &ioData3DHeader,
                           const e57::Data3DPointsData_t<COORDTYPE> &inBuffers )
    {
-      static_assert( std::is_floating_point<COORDTYPE>::value, "Floating point type required." );
-
       auto &pointFields = ioData3DHeader.pointFields;
 
       constexpr COORDTYPE cMin = std::numeric_limits<COORDTYPE>::lowest();

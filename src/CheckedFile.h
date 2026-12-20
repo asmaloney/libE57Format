@@ -93,7 +93,8 @@ namespace e57
    private:
       void verifyChecksum( char *page_buffer, uint64_t page );
 
-      template <class FTYPE> CheckedFile &writeFloatingPoint( FTYPE value, int precision );
+      template <std::floating_point FTYPE>
+      CheckedFile &writeFloatingPoint( FTYPE value, int precision );
 
       void getCurrentPageAndOffset( uint64_t &page, size_t &pageOffset,
                                     OffsetMode omode = Logical );

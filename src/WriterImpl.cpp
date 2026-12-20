@@ -852,12 +852,10 @@ namespace e57
       return pos;
    }
 
-   template <typename COORDTYPE>
+   template <std::floating_point COORDTYPE>
    CompressedVectorWriter WriterImpl::SetUpData3DPointsData(
       int64_t dataIndex, size_t count, const Data3DPointsData_t<COORDTYPE> &buffers )
    {
-      static_assert( std::is_floating_point<COORDTYPE>::value, "Floating point type required." );
-
       const StructureNode scan( data3D_.get( dataIndex ) );
       CompressedVectorNode points( scan.get( "points" ) );
       const StructureNode proto( points.prototype() );

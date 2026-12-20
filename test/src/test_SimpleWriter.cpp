@@ -89,12 +89,10 @@ namespace
    }
 
    // Fill in a point and its colour given an index, which face it is on, and the data.
-   template <typename T>
+   template <std::floating_point T>
    inline void fillColouredCartesianPoint( e57::Data3DPointsData_t<T> &ioPointsData,
                                            int64_t inIndex, uint8_t inFace, const Point &inPoint )
    {
-      static_assert( std::is_floating_point<T>::value, "Floating point type required." );
-
       ioPointsData.cartesianX[inIndex] = inPoint[0];
       ioPointsData.cartesianY[inIndex] = inPoint[1];
       ioPointsData.cartesianZ[inIndex] = inPoint[2];

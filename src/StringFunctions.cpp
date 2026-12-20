@@ -5,10 +5,8 @@
 
 namespace e57
 {
-   template <class FTYPE> std::string floatingPointToStr( FTYPE value, int precision )
+   template <std::floating_point FTYPE> std::string floatingPointToStr( FTYPE value, int precision )
    {
-      static_assert( std::is_floating_point<FTYPE>::value, "Floating point type required." );
-
       std::stringstream ss;
       ss.imbue( std::locale::classic() );
 
@@ -69,5 +67,4 @@ namespace e57
       iss >> res;
       return res;
    }
-
 }

@@ -78,8 +78,7 @@ static const XMLCh att_recordCount[] = { chLatin_r, chLatin_e, chLatin_c, chLati
                                          chLatin_r, chLatin_d, chLatin_C, chLatin_o,
                                          chLatin_u, chLatin_n, chLatin_t, chNull };
 
-static_assert( std::is_same<size_t, XMLSize_t>::value,
-               "size_t and XMLSize_t should be the same type" );
+static_assert( std::is_same_v<size_t, XMLSize_t>, "size_t and XMLSize_t should be the same type" );
 
 namespace
 {

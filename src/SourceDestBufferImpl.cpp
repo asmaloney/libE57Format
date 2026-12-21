@@ -76,7 +76,7 @@ namespace
    template <typename Dst, typename Src>
    void checkRange( const Src *values, size_t n, const e57::ustring &pathName, e57::ErrorCode err )
    {
-      if ( !std::is_same<Src, Dst>::value )
+      if ( !std::is_same_v<Src, Dst> )
       {
          for ( size_t i = 0; i < n; ++i )
          {
@@ -117,7 +117,7 @@ SourceDestBufferImpl::SourceDestBufferImpl( ImageFileImplWeakPtr destImageFile,
 
 template <typename T> void SourceDestBufferImpl::setTypeInfo( T *base, size_t stride )
 {
-   static_assert( std::is_integral<T>::value || std::is_floating_point<T>::value,
+   static_assert( std::is_integral_v<T> || std::is_floating_point_v<T>,
                   "Integral or floating point required." );
 
    base_ = reinterpret_cast<char *>( base );
@@ -125,43 +125,43 @@ template <typename T> void SourceDestBufferImpl::setTypeInfo( T *base, size_t st
 
    // this is a little ugly, but it saves us having to pass around the memory
    // representation
-   if ( std::is_same<T, int8_t>::value )
+   if ( std::is_same_v<T, int8_t> )
    {
       memoryRepresentation_ = Int8;
    }
-   else if ( std::is_same<T, uint8_t>::value )
+   else if ( std::is_same_v<T, uint8_t> )
    {
       memoryRepresentation_ = UInt8;
    }
-   else if ( std::is_same<T, int16_t>::value )
+   else if ( std::is_same_v<T, int16_t> )
    {
       memoryRepresentation_ = Int16;
    }
-   else if ( std::is_same<T, uint16_t>::value )
+   else if ( std::is_same_v<T, uint16_t> )
    {
       memoryRepresentation_ = UInt16;
    }
-   else if ( std::is_same<T, int32_t>::value )
+   else if ( std::is_same_v<T, int32_t> )
    {
       memoryRepresentation_ = Int32;
    }
-   else if ( std::is_same<T, uint32_t>::value )
+   else if ( std::is_same_v<T, uint32_t> )
    {
       memoryRepresentation_ = UInt32;
    }
-   else if ( std::is_same<T, int64_t>::value )
+   else if ( std::is_same_v<T, int64_t> )
    {
       memoryRepresentation_ = Int64;
    }
-   else if ( std::is_same<T, bool>::value )
+   else if ( std::is_same_v<T, bool> )
    {
       memoryRepresentation_ = Bool;
    }
-   else if ( std::is_same<T, float>::value )
+   else if ( std::is_same_v<T, float> )
    {
       memoryRepresentation_ = Real32;
    }
-   else if ( std::is_same<T, double>::value )
+   else if ( std::is_same_v<T, double> )
    {
       memoryRepresentation_ = Real64;
    }
@@ -204,7 +204,7 @@ SourceDestBufferImpl::SourceDestBufferImpl( ImageFileImplWeakPtr destImageFile,
 
 template <typename T> void SourceDestBufferImpl::_setNextRealArray( const T *inValues, size_t n )
 {
-   static_assert( std::is_same<T, double>::value || std::is_same<T, float>::value,
+   static_assert( std::is_same_v<T, double> || std::is_same_v<T, float>,
                   "_setNextRealArray() requires float or double type" );
 
    /// don't checkImageFileOpen

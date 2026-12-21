@@ -44,8 +44,7 @@ namespace e57
    /// @brief Convert number to decimal string
    template <class T> std::string toString( T x )
    {
-      static_assert( std::is_integral<T>::value || std::is_enum<T>::value ||
-                        std::is_floating_point<T>::value,
+      static_assert( std::is_integral_v<T> || std::is_enum_v<T> || std::is_floating_point_v<T>,
                      "Numeric type required." );
 
       std::ostringstream ss;

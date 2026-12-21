@@ -81,5 +81,5 @@ namespace e57
       VectorNode data3D_;
 
       VectorNode images2D_;
-   }; // end Writer class
-} // end namespace e57
+   };
+}

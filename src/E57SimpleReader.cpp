@@ -139,4 +139,4 @@ namespace e57
    {
       return impl_->SetUpData3DPointsData( dataIndex, pointCount, buffers );
    }
-} // end namespace e57
+}

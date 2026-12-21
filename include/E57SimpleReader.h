@@ -201,6 +201,5 @@ namespace e57
    protected:
       std::shared_ptr<ReaderImpl> impl_;
       /// @endcond
-   }; // end Reader class
-
-} // end namespace e57
+   };
+}

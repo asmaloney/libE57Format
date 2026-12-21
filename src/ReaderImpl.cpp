@@ -1929,4 +1929,4 @@ namespace e57
    template CompressedVectorReader ReaderImpl::SetUpData3DPointsData(
       int64_t dataIndex, size_t pointCount, const Data3DPointsData_t<double> &buffers ) const;
 
-} // end namespace e57
+}

@@ -7,7 +7,6 @@
 
 namespace e57
 {
-
    std::string generateRandomGUID()
    {
       static constexpr const char UUID_CHARS[] = "0123456789ABCDEF";
@@ -35,5 +34,4 @@ namespace e57
       }
       return uuid;
    }
-
-} // end namespace e57
+}

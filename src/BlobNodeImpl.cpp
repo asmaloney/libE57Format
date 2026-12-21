@@ -59,7 +59,7 @@ namespace e57
       BlobSectionHeader header;
       header.sectionLogicalLength = binarySectionLogicalLength_;
 #ifdef E57_VERBOSE
-      header.dump(); //???
+      header.dump();
 #endif
 
       // Write header at beginning of section
@@ -218,5 +218,4 @@ namespace e57
       //        os << space(indent) << "more data unprinted..." << std::endl;
    }
 #endif
-
 }

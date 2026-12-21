@@ -43,7 +43,7 @@ namespace e57
       cVector_( cvi )
    {
 #ifdef E57_VERBOSE
-      std::cout << "CompressedVectorReaderImpl() called" << std::endl; //???
+      std::cout << "CompressedVectorReaderImpl() called" << std::endl;
 #endif
       checkImageFileOpen( __FILE__, __LINE__, static_cast<const char *>( __FUNCTION__ ) );
 
@@ -173,8 +173,8 @@ namespace e57
    CompressedVectorReaderImpl::~CompressedVectorReaderImpl()
    {
 #ifdef E57_VERBOSE
-      std::cout << "~CompressedVectorReaderImpl() called" << std::endl; //???
-                                                                        // dump(4);
+      std::cout << "~CompressedVectorReaderImpl() called" << std::endl;
+      // dump(4);
 #endif
 
       if ( isOpen_ )
@@ -237,7 +237,7 @@ namespace e57
    size_t CompressedVectorReaderImpl::read()
    {
 #ifdef E57_VERBOSE
-      std::cout << "CompressedVectorReaderImpl::read() called" << std::endl; //???
+      std::cout << "CompressedVectorReaderImpl::read() called" << std::endl;
 #endif
       checkImageFileOpen( __FILE__, __LINE__, static_cast<const char *>( __FUNCTION__ ) );
       checkReaderOpen( __FILE__, __LINE__, static_cast<const char *>( __FUNCTION__ ) );
@@ -446,7 +446,7 @@ namespace e57
       // update currentPacketLogicalOffset for all interested channels.
 
       if ( nextPacketLogicalOffset < UINT64_MAX )
-      { //??? huh?
+      {
          // Get packet at nextPacketLogicalOffset into memory.
          dpkt = dataPacket( nextPacketLogicalOffset );
 
@@ -631,5 +631,4 @@ namespace e57
       os << space( indent ) << "sectionEndLogicalOffset: " << sectionEndLogicalOffset_ << std::endl;
    }
 #endif
-
 }

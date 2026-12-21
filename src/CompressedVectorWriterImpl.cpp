@@ -36,17 +36,20 @@
 #include "SourceDestBufferImpl.h"
 #include "StringFunctions.h"
 
-namespace e57
+namespace
 {
    struct SortByBytestreamNumber
    {
-      bool operator()( const std::shared_ptr<Encoder> &lhs,
-                       const std::shared_ptr<Encoder> &rhs ) const
+      bool operator()( const std::shared_ptr<e57::Encoder> &lhs,
+                       const std::shared_ptr<e57::Encoder> &rhs ) const
       {
          return ( lhs->bytestreamNumber() < rhs->bytestreamNumber() );
       }
    };
+}
 
+namespace e57
+{
    CompressedVectorWriterImpl::CompressedVectorWriterImpl(
       std::shared_ptr<CompressedVectorNodeImpl> ni, std::vector<SourceDestBuffer> &sbufs ) :
       cVector_( ni ), isOpen_( false ) // set to true when succeed below
@@ -134,7 +137,7 @@ namespace e57
    CompressedVectorWriterImpl::~CompressedVectorWriterImpl()
    {
 #ifdef E57_VERBOSE
-      std::cout << "~CompressedVectorWriterImpl() called" << std::endl; //???
+      std::cout << "~CompressedVectorWriterImpl() called" << std::endl;
 #endif
 
       try
@@ -153,7 +156,7 @@ namespace e57
    void CompressedVectorWriterImpl::close()
    {
 #ifdef E57_VERBOSE
-      std::cout << "CompressedVectorWriterImpl::close() called" << std::endl; //???
+      std::cout << "CompressedVectorWriterImpl::close() called" << std::endl;
 #endif
       ImageFileImplSharedPtr imf( cVector_->destImageFile_ );
 
@@ -190,7 +193,7 @@ namespace e57
       // current start of free space).
       sectionLogicalLength_ = imf->unusedLogicalStart_ - sectionHeaderLogicalStart_;
 #ifdef E57_VERBOSE
-      std::cout << "  sectionLogicalLength_=" << sectionLogicalLength_ << std::endl; //???
+      std::cout << "  sectionLogicalLength_=" << sectionLogicalLength_ << std::endl;
 #endif
 
       // Prepare CompressedVectorSectionHeader
@@ -201,7 +204,7 @@ namespace e57
 
 #ifdef E57_VERBOSE
       std::cout << "  CompressedVectorSectionHeader:" << std::endl;
-      header.dump( 4 ); //???
+      header.dump( 4 );
 #endif
 
 #if VALIDATE_BASIC
@@ -285,7 +288,7 @@ namespace e57
    void CompressedVectorWriterImpl::write( const size_t requestedRecordCount )
    {
 #ifdef E57_VERBOSE
-      std::cout << "CompressedVectorWriterImpl::write() called" << std::endl; //???
+      std::cout << "CompressedVectorWriterImpl::write() called" << std::endl;
 #endif
       checkImageFileOpen( __FILE__, __LINE__, static_cast<const char *>( __FUNCTION__ ) );
       checkWriterOpen( __FILE__, __LINE__, static_cast<const char *>( __FUNCTION__ ) );
@@ -323,7 +326,7 @@ namespace e57
             totalRecordCount += endRecordIndex - bytestream->currentRecordIndex();
          }
 #ifdef E57_VERBOSE
-         std::cout << "  totalRecordCount=" << totalRecordCount << std::endl; //???
+         std::cout << "  totalRecordCount=" << totalRecordCount << std::endl;
 #endif
 
          // We are done if have no more work, break out of loop
@@ -342,7 +345,7 @@ namespace e57
          // packets is efficient).
 
 #ifdef E57_VERBOSE
-         std::cout << "  currentPacketSize()=" << currentPacketSize() << std::endl; //???
+         std::cout << "  currentPacketSize()=" << currentPacketSize() << std::endl;
 #endif
 
 #ifdef E57_WRITE_CRAZY_PACKET_MODE
@@ -353,7 +356,7 @@ namespace e57
 #endif
          // If have more than target fraction of packet, send it now
          if ( currentPacketSize() >= E57_TARGET_PACKET_SIZE )
-         { //???
+         {
             packetWrite();
             continue; // restart loop so recalc statistics (packet size may not be
                       // zero after write, if have too much data)
@@ -371,7 +374,7 @@ namespace e57
 
          const float totalBytesPerRecord = std::max( totalBitsPerRecord / 8, 0.1F ); //??? trust
 
-         std::cout << "  totalBytesPerRecord=" << totalBytesPerRecord << std::endl; //???
+         std::cout << "  totalBytesPerRecord=" << totalBytesPerRecord << std::endl;
 #endif
 
          // Don't allow straggler to get too far behind. ???
@@ -421,7 +424,7 @@ namespace e57
    uint64_t CompressedVectorWriterImpl::packetWrite()
    {
 #ifdef E57_VERBOSE
-      std::cout << "CompressedVectorWriterImpl::packetWrite() called" << std::endl; //???
+      std::cout << "CompressedVectorWriterImpl::packetWrite() called" << std::endl;
 #endif
 
       // Double check that we have work to do
@@ -504,22 +507,21 @@ namespace e57
       // Write bytestreamBufferLength[bytestreamCount] after header, in dataPacket_
       auto bsbLength = reinterpret_cast<uint16_t *>( &packet[sizeof( DataPacketHeader )] );
 #ifdef E57_VERBOSE
-      std::cout << "  packet=" << static_cast<void *>( packet ) << std::endl; //???
-      std::cout << "  bsbLength=" << bsbLength << std::endl;                  //???
+      std::cout << "  packet=" << static_cast<void *>( packet ) << std::endl;
+      std::cout << "  bsbLength=" << bsbLength << std::endl;
 #endif
       for ( unsigned i = 0; i < cNumByteStreams; ++i )
       {
          bsbLength[i] = static_cast<uint16_t>( count.at( i ) ); // %%% Truncation
 #ifdef E57_VERBOSE
-         std::cout << "  Writing " << bsbLength[i] << " bytes into bytestream " << i
-                   << std::endl; //???
+         std::cout << "  Writing " << bsbLength[i] << " bytes into bytestream " << i << std::endl;
 #endif
       }
 
       // Get pointer to end of data so far
       auto *p = reinterpret_cast<char *>( &bsbLength[cNumByteStreams] );
 #ifdef E57_VERBOSE
-      std::cout << "  after bsbLength, p=" << static_cast<void *>( p ) << std::endl; //???
+      std::cout << "  after bsbLength, p=" << static_cast<void *>( p ) << std::endl;
 #endif
 
       // Write contents of each bytestream in dataPacket_
@@ -545,7 +547,7 @@ namespace e57
       // Length of packet is difference in beginning pointer and ending pointer
       auto packetLength = static_cast<unsigned>( p - packet ); //??? pointer diff portable?
 #ifdef E57_VERBOSE
-      std::cout << "  packetLength=" << packetLength << std::endl; //???
+      std::cout << "  packetLength=" << packetLength << std::endl;
 #endif
 
 #if VALIDATE_BASIC
@@ -572,8 +574,7 @@ namespace e57
          *p++ = 0;
          packetLength++;
 #ifdef E57_VERBOSE
-         std::cout << "  padding with zero byte, new packetLength=" << packetLength
-                   << std::endl; //???
+         std::cout << "  padding with zero byte, new packetLength=" << packetLength << std::endl;
 #endif
       }
 

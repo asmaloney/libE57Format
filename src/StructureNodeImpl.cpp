@@ -193,7 +193,7 @@ NodeImplSharedPtr StructureNodeImpl::lookup( const ustring &pathName )
       fields.erase( fields.begin() );
 
       // Call lookup on child object with remaining fields in path name
-      return children_.at( i )->lookup( imf->pathNameUnparse( true, fields ) );
+      return children_.at( i )->lookup( ImageFileImpl::pathNameUnparse( true, fields ) );
    }
 
    // Absolute pathname and we aren't at the root

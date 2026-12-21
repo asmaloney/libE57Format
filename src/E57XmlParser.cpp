@@ -672,8 +672,7 @@ void E57XmlParser::startElement( const XMLCh *const uri, const XMLCh *const loca
       // Create container now, so can hold children
       std::shared_ptr<CompressedVectorNodeImpl> cv_ni( new CompressedVectorNodeImpl( imf_ ) );
       cv_ni->setRecordCount( pi.recordCount );
-      cv_ni->setBinarySectionLogicalStart(
-         imf_->file_->physicalToLogical( pi.fileOffset ) ); //??? what if file_ is NULL?
+      cv_ni->setBinarySectionLogicalStart( CheckedFile::physicalToLogical( pi.fileOffset ) );
       pi.container_ni = cv_ni;
 
       stack_.push( pi );

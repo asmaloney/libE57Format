@@ -588,7 +588,7 @@ namespace e57
 
       // Write whole data packet at beginning of free space in file
       uint64_t packetLogicalOffset = imf->allocateSpace( packetLength, false );
-      uint64_t packetPhysicalOffset = imf->file_->logicalToPhysical( packetLogicalOffset );
+      uint64_t packetPhysicalOffset = CheckedFile::logicalToPhysical( packetLogicalOffset );
       imf->file_->seek( packetLogicalOffset ); //??? have seekLogical and seekPhysical instead?
                                                // more explicit
       imf->file_->write( packet, packetLength );
@@ -646,7 +646,7 @@ namespace e57
 
       // Write packet at beginning of free space in file
       uint64_t packetLogicalOffset = imf->allocateSpace( packetLength, false );
-      uint64_t packetPhysicalOffset = imf->file_->logicalToPhysical( packetLogicalOffset );
+      uint64_t packetPhysicalOffset = CheckedFile::logicalToPhysical( packetLogicalOffset );
 
       imf->file_->seek( packetLogicalOffset );
       imf->file_->write( packet, packetLength );
@@ -678,7 +678,7 @@ namespace e57
       indexPacket.header.entryCount = 1;
 
       uint64_t packetLogicalOffset = imf->allocateSpace( cPacketLength, false );
-      topIndexPhysicalOffset_ = imf->file_->logicalToPhysical( packetLogicalOffset );
+      topIndexPhysicalOffset_ = CheckedFile::logicalToPhysical( packetLogicalOffset );
 
       imf->file_->seek( packetLogicalOffset );
       imf->file_->write( reinterpret_cast<const char *>( &indexPacket ), cPacketLength );

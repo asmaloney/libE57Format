@@ -227,7 +227,7 @@ namespace e57
          fieldName = elementName_;
       }
 
-      uint64_t physicalStart = cf.logicalToPhysical( binarySectionLogicalStart_ );
+      uint64_t physicalStart = CheckedFile::logicalToPhysical( binarySectionLogicalStart_ );
 
       cf << space( indent ) << "<" << fieldName << " type=\"CompressedVector\"";
       cf << " fileOffset=\"" << physicalStart;

@@ -146,7 +146,7 @@ namespace e57
          E57FileHeader header;
          readFileHeader( file_, header );
 
-         xmlLogicalOffset_ = file_->physicalToLogical( header.xmlPhysicalOffset );
+         xmlLogicalOffset_ = CheckedFile::physicalToLogical( header.xmlPhysicalOffset );
          xmlLogicalLength_ = header.xmlLogicalLength;
       }
       catch ( ... )
@@ -209,7 +209,7 @@ namespace e57
          E57FileHeader header;
          readFileHeader( file_, header );
 
-         xmlLogicalOffset_ = file_->physicalToLogical( header.xmlPhysicalOffset );
+         xmlLogicalOffset_ = CheckedFile::physicalToLogical( header.xmlPhysicalOffset );
          xmlLogicalLength_ = header.xmlLogicalLength;
       }
       catch ( ... )

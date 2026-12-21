@@ -71,7 +71,7 @@ std::shared_ptr<Decoder> Decoder::DecoderFactory( unsigned bytestreamNumber, //!
                                           // imf->parentFile()
                                           //--> ImageFile?
 
-         unsigned bitsPerRecord = imf->bitsNeeded( ini->minimum(), ini->maximum() );
+         unsigned bitsPerRecord = ImageFileImpl::bitsNeeded( ini->minimum(), ini->maximum() );
 
          // !!! need to pick smarter channel buffer sizes, here and elsewhere
          // Construct Integer decoder with appropriate register size, based on
@@ -125,7 +125,7 @@ std::shared_ptr<Decoder> Decoder::DecoderFactory( unsigned bytestreamNumber, //!
                                           // imf->parentFile()
                                           //--> ImageFile?
 
-         unsigned bitsPerRecord = imf->bitsNeeded( sini->minimum(), sini->maximum() );
+         unsigned bitsPerRecord = ImageFileImpl::bitsNeeded( sini->minimum(), sini->maximum() );
 
          // !!! need to pick smarter channel buffer sizes, here and elsewhere
          // Construct ScaledInteger decoder with appropriate register size,
@@ -673,7 +673,7 @@ BitpackIntegerDecoder<RegisterT>::BitpackIntegerDecoder( bool isScaledInteger,
    ImageFileImplSharedPtr imf( dbuf.impl()->destImageFile() ); //??? should be function for this,
                                                                // imf->parentFile()  --> ImageFile?
 
-   bitsPerRecord_ = imf->bitsNeeded( minimum_, maximum_ );
+   bitsPerRecord_ = ImageFileImpl::bitsNeeded( minimum_, maximum_ );
    destBitMask_ =
       ( bitsPerRecord_ == 64 ) ? ~0 : static_cast<RegisterT>( 1ULL << bitsPerRecord_ ) - 1;
 }

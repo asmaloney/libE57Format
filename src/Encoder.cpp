@@ -75,7 +75,7 @@ std::shared_ptr<Encoder> Encoder::EncoderFactory( unsigned bytestreamNumber,
                                           // imf->parentFile()
                                           //--> ImageFile?
 
-         unsigned bitsPerRecord = imf->bitsNeeded( ini->minimum(), ini->maximum() );
+         unsigned bitsPerRecord = ImageFileImpl::bitsNeeded( ini->minimum(), ini->maximum() );
 
          // !!! need to pick smarter channel buffer sizes, here and elsewhere
          // Construct Integer encoder with appropriate register size, based on number of bits
@@ -130,7 +130,7 @@ std::shared_ptr<Encoder> Encoder::EncoderFactory( unsigned bytestreamNumber,
                                           // imf->parentFile()
                                           //--> ImageFile?
 
-         unsigned bitsPerRecord = imf->bitsNeeded( sini->minimum(), sini->maximum() );
+         unsigned bitsPerRecord = ImageFileImpl::bitsNeeded( sini->minimum(), sini->maximum() );
 
          // !!! need to pick smarter channel buffer sizes, here and elsewhere
          // Construct ScaledInteger encoder with appropriate register size,  based on number of bits
@@ -666,7 +666,7 @@ BitpackIntegerEncoder<RegisterT>::BitpackIntegerEncoder(
    maximum_ = maximum;
    scale_ = scale;
    offset_ = offset;
-   bitsPerRecord_ = imf->bitsNeeded( minimum_, maximum_ );
+   bitsPerRecord_ = ImageFileImpl::bitsNeeded( minimum_, maximum_ );
    sourceBitMask_ = ( bitsPerRecord_ == 64 ) ? ~0 : ( 1ULL << bitsPerRecord_ ) - 1;
    registerBitsUsed_ = 0;
    register_ = 0;

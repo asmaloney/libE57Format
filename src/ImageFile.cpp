@@ -687,7 +687,7 @@ succeed, and returned prefix != "".
 */
 bool ImageFile::isElementNameExtended( const ustring &elementName ) const
 {
-   return impl_->isElementNameExtended( elementName );
+   return ImageFileImpl::isElementNameExtended( elementName );
 }
 
 /*!
@@ -713,7 +713,7 @@ prefixed form, the prefix does not have to be declared in the ImageFile.
 void ImageFile::elementNameParse( const ustring &elementName, ustring &prefix,
                                   ustring &localPart ) const
 {
-   impl_->elementNameParse( elementName, prefix, localPart );
+   ImageFileImpl::elementNameParse( elementName, prefix, localPart );
 }
 
 /*!

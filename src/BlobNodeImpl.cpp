@@ -78,7 +78,7 @@ namespace e57
 
       // Init state from values read from XML
       blobLogicalLength_ = length;
-      binarySectionLogicalStart_ = imf->file_->physicalToLogical( fileOffset );
+      binarySectionLogicalStart_ = CheckedFile::physicalToLogical( fileOffset );
       binarySectionLogicalLength_ = sizeof( BlobSectionHeader ) + blobLogicalLength_;
    }
 
@@ -191,7 +191,7 @@ namespace e57
       //??? need to implement
       //??? Type --> type
       //??? need to have length?, check same as in section header?
-      uint64_t physicalOffset = cf.logicalToPhysical( binarySectionLogicalStart_ );
+      uint64_t physicalOffset = CheckedFile::logicalToPhysical( binarySectionLogicalStart_ );
       cf << space( indent ) << "<" << fieldName << " type=\"Blob\" fileOffset=\"" << physicalOffset
          << "\" length=\"" << blobLogicalLength_ << "\"/>\n";
    }

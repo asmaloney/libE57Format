@@ -130,7 +130,7 @@ namespace e57
 
       // Convert physical offset to first data packet to logical
       uint64_t dataLogicalOffset =
-         imf->file_->physicalToLogical( sectionHeader.dataPhysicalOffset );
+         CheckedFile::physicalToLogical( sectionHeader.dataPhysicalOffset );
 
       cache_ = std::make_unique<PacketReadCache>( imf->file_, 32 );
 

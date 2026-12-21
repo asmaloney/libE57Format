@@ -540,4 +540,4 @@ namespace e57
    {
       return impl_->GetRawImages2D();
    }
-} // end namespace e57
+}

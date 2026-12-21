@@ -240,4 +240,4 @@ namespace e57
    {
       return cylindricalRepresentation != CylindricalRepresentation{};
    }
-} // end namespace e57
+}

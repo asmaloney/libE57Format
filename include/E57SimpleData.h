@@ -842,4 +842,4 @@ namespace e57
       ProjectionSpherical = 3,   ///< SphericalRepresentation for the image data
       ProjectionCylindrical = 4, ///< CylindricalRepresentation for the image data
    };
-} // end namespace e57
+}

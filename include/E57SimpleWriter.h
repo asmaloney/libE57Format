@@ -181,6 +181,5 @@ namespace e57
    protected:
       std::shared_ptr<WriterImpl> impl_;
       /// @endcond
-   }; // end Writer class
-
-} // end namespace e57
+   };
+}

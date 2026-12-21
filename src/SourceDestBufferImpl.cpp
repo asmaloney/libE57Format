@@ -33,8 +33,6 @@
 #include "SourceDestBufferImpl.h"
 #include "StringFunctions.h"
 
-using namespace e57;
-
 namespace
 {
    template <typename Dst, typename Src> struct Copy
@@ -72,7 +70,10 @@ namespace
    {
       Copy<Dst, Src>::run( dst, stride, values, n );
    }
+}
 
+namespace e57
+{
    template <typename Dst, typename Src>
    void checkRange( const Src *values, size_t n, const e57::ustring &pathName, e57::ErrorCode err )
    {
@@ -105,782 +106,118 @@ namespace
          std::memcpy( dst, &v, elementSize );
       }
    }
-}
 
-SourceDestBufferImpl::SourceDestBufferImpl( ImageFileImplWeakPtr destImageFile,
-                                            const ustring &pathName, const size_t capacity,
-                                            bool doConversion, bool doScaling ) :
-   destImageFile_( destImageFile ), pathName_( pathName ), memoryRepresentation_( Int32 ),
-   capacity_( capacity ), doConversion_( doConversion ), doScaling_( doScaling )
-{
-}
-
-template <typename T> void SourceDestBufferImpl::setTypeInfo( T *base, size_t stride )
-{
-   static_assert( std::is_integral_v<T> || std::is_floating_point_v<T>,
-                  "Integral or floating point required." );
-
-   base_ = reinterpret_cast<char *>( base );
-   stride_ = stride;
-
-   // this is a little ugly, but it saves us having to pass around the memory
-   // representation
-   if ( std::is_same_v<T, int8_t> )
+   SourceDestBufferImpl::SourceDestBufferImpl( ImageFileImplWeakPtr destImageFile,
+                                               const ustring &pathName, const size_t capacity,
+                                               bool doConversion, bool doScaling ) :
+      destImageFile_( destImageFile ), pathName_( pathName ), memoryRepresentation_( Int32 ),
+      capacity_( capacity ), doConversion_( doConversion ), doScaling_( doScaling )
    {
-      memoryRepresentation_ = Int8;
-   }
-   else if ( std::is_same_v<T, uint8_t> )
-   {
-      memoryRepresentation_ = UInt8;
-   }
-   else if ( std::is_same_v<T, int16_t> )
-   {
-      memoryRepresentation_ = Int16;
-   }
-   else if ( std::is_same_v<T, uint16_t> )
-   {
-      memoryRepresentation_ = UInt16;
-   }
-   else if ( std::is_same_v<T, int32_t> )
-   {
-      memoryRepresentation_ = Int32;
-   }
-   else if ( std::is_same_v<T, uint32_t> )
-   {
-      memoryRepresentation_ = UInt32;
-   }
-   else if ( std::is_same_v<T, int64_t> )
-   {
-      memoryRepresentation_ = Int64;
-   }
-   else if ( std::is_same_v<T, bool> )
-   {
-      memoryRepresentation_ = Bool;
-   }
-   else if ( std::is_same_v<T, float> )
-   {
-      memoryRepresentation_ = Real32;
-   }
-   else if ( std::is_same_v<T, double> )
-   {
-      memoryRepresentation_ = Real64;
    }
 
-   checkState_();
-}
-
-template void SourceDestBufferImpl::setTypeInfo<int8_t>( int8_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<uint8_t>( uint8_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<int16_t>( int16_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<uint16_t>( uint16_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<int32_t>( int32_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<uint32_t>( uint32_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<int64_t>( int64_t *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<bool>( bool *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<float>( float *base, size_t stride );
-template void SourceDestBufferImpl::setTypeInfo<double>( double *base, size_t stride );
-
-SourceDestBufferImpl::SourceDestBufferImpl( ImageFileImplWeakPtr destImageFile,
-                                            const ustring &pathName, std::vector<ustring> *b ) :
-   destImageFile_( destImageFile ), pathName_( pathName ), memoryRepresentation_( UString ),
-   ustrings_( b )
-{
-   /// don't checkImageFileOpen, checkState_ will do it
-
-   /// Set capacity_ after testing that b is OK
-   if ( b == nullptr )
+   template <typename T> void SourceDestBufferImpl::setTypeInfo( T *base, size_t stride )
    {
-      throw E57_EXCEPTION2( ErrorBadBuffer, "sdbuf.pathName=" + pathName );
-   }
+      static_assert( std::is_integral_v<T> || std::is_floating_point_v<T>,
+                     "Integral or floating point required." );
 
-   capacity_ = b->size();
+      base_ = reinterpret_cast<char *>( base );
+      stride_ = stride;
 
-   checkState_();
-
-   /// Note that capacity_ is set to the size() of the vector<>, not its
-   /// capacity(). The size() of *ustrings_ will not be changed as strings are
-   /// stored in it.
-}
-
-template <typename T> void SourceDestBufferImpl::_setNextRealArray( const T *inValues, size_t n )
-{
-   static_assert( std::is_same_v<T, double> || std::is_same_v<T, float>,
-                  "_setNextRealArray() requires float or double type" );
-
-   /// don't checkImageFileOpen
-
-   if ( n == 0 )
-   {
-      return;
-   }
-
-   /// Verify have room
-   if ( nextIndex_ + n > capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Calc start of memory location, index into buffer using stride_ (the
-   /// distance between elements).
-   char *p = &base_[nextIndex_ * stride_];
-
-   switch ( memoryRepresentation_ )
-   {
-      case Int8:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         //??? fault if get special value: NaN, NegInf...  (all other ints below
-         // too)
-         checkRange<int8_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<int8_t>( p, stride_, inValues, n );
-         break;
-      case UInt8:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         checkRange<uint8_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<uint8_t>( p, stride_, inValues, n );
-         break;
-      case Int16:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         checkRange<int16_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<int16_t>( p, stride_, inValues, n );
-         break;
-      case UInt16:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         checkRange<uint16_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<uint16_t>( p, stride_, inValues, n );
-         break;
-      case Int32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         checkRange<int32_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<int32_t>( p, stride_, inValues, n );
-         break;
-      case UInt32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         checkRange<uint32_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<uint32_t>( p, stride_, inValues, n );
-         break;
-      case Int64:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         checkRange<int64_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<int64_t>( p, stride_, inValues, n );
-         break;
-      case Bool:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         copy<bool>( p, stride_, inValues, n );
-         break;
-      case Real32:
-         /// Does this count as conversion?  It loses information.
-         /// Check for really large exponents that can't fit in a single
-         /// precision
-         checkRange<float>( inValues, n, pathName_, ErrorValueNotRepresentable );
-         copy<float>( p, stride_, inValues, n );
-         break;
-      case Real64:
-         //??? does this count as a conversion?
-         copy<double>( p, stride_, inValues, n );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
-   }
-
-   nextIndex_ += static_cast<unsigned int>( n );
-}
-
-void SourceDestBufferImpl::checkState_() const
-{
-   /// Implement checkImageFileOpen functionality for SourceDestBufferImpl ctors
-   /// Throw an exception if destImageFile (destImageFile_) isn't open
-   ImageFileImplSharedPtr destImageFile( destImageFile_ );
-   if ( !destImageFile->isOpen() )
-   {
-      throw E57_EXCEPTION2( ErrorImageFileNotOpen, "fileName=" + destImageFile->fileName() );
-   }
-
-   /// Check pathName is well formed (can't verify path is defined until
-   /// associate sdbuffer with CompressedVector later)
-   ImageFileImplSharedPtr imf( destImageFile_ );
-   imf->pathNameCheckWellFormed( pathName_ );
-
-   if ( memoryRepresentation_ != UString )
-   {
-      if ( base_ == nullptr )
+      // this is a little ugly, but it saves us having to pass around the memory
+      // representation
+      if ( std::is_same_v<T, int8_t> )
       {
-         throw E57_EXCEPTION2( ErrorBadBuffer, "pathName=" + pathName_ );
+         memoryRepresentation_ = Int8;
       }
-      if ( stride_ == 0 )
+      else if ( std::is_same_v<T, uint8_t> )
       {
-         throw E57_EXCEPTION2( ErrorBadBuffer, "pathName=" + pathName_ );
+         memoryRepresentation_ = UInt8;
       }
-      //??? check base alignment, depending on CPU type
-      //??? check if stride too small, positive or negative
-   }
-   else
-   {
-      if ( ustrings_ == nullptr )
+      else if ( std::is_same_v<T, int16_t> )
       {
-         throw E57_EXCEPTION2( ErrorBadBuffer, "pathName=" + pathName_ );
+         memoryRepresentation_ = Int16;
       }
-   }
-}
-
-int64_t SourceDestBufferImpl::getNextInt64()
-{
-   /// don't checkImageFileOpen
-
-   /// Verify index is within bounds
-   if ( nextIndex_ >= capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Fetch value from source buffer.
-   /// Convert from non-integer formats if requested.
-   char *p = &base_[nextIndex_ * stride_];
-   int64_t value;
-   switch ( memoryRepresentation_ )
-   {
-      case Int8:
-         value = static_cast<int64_t>( *reinterpret_cast<int8_t *>( p ) );
-         break;
-      case UInt8:
-         value = static_cast<int64_t>( *reinterpret_cast<uint8_t *>( p ) );
-         break;
-      case Int16:
-         value = static_cast<int64_t>( *reinterpret_cast<int16_t *>( p ) );
-         break;
-      case UInt16:
-         value = static_cast<int64_t>( *reinterpret_cast<uint16_t *>( p ) );
-         break;
-      case Int32:
-         value = static_cast<int64_t>( *reinterpret_cast<int32_t *>( p ) );
-         break;
-      case UInt32:
-         value = static_cast<int64_t>( *reinterpret_cast<uint32_t *>( p ) );
-         break;
-      case Int64:
-         value = *reinterpret_cast<int64_t *>( p );
-         break;
-      case Bool:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         /// Convert bool to 0/1, all non-zero values map to 1.0
-         value = ( *reinterpret_cast<bool *>( p ) ) ? 1 : 0;
-         break;
-      case Real32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         //??? fault if get special value: NaN, NegInf...
-         value = static_cast<int64_t>( *reinterpret_cast<float *>( p ) );
-         break;
-      case Real64:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         //??? fault if get special value: NaN, NegInf...
-         value = static_cast<int64_t>( *reinterpret_cast<double *>( p ) );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
-      default:
-         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-   nextIndex_++;
-   return value;
-}
-
-int64_t SourceDestBufferImpl::getNextInt64( double scale, double offset )
-{
-   /// don't checkImageFileOpen
-
-   /// Reverse scale (undo scaling) of a user's number to get raw value to put
-   /// in file.
-
-   /// Incorporating the scale is optional (requested by user when constructing
-   /// the sdbuf). If the user did not request scaling, then we get raw values
-   /// from user's buffer.
-   if ( !doScaling_ )
-   {
-      /// Just return raw value.
-      return getNextInt64();
-   }
-
-   /// Double check non-zero scale.  Going to divide by it below.
-   if ( scale == 0 )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Verify index is within bounds
-   if ( nextIndex_ >= capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Fetch value from source buffer.
-   /// Convert from non-integer formats if requested
-   char *p = &base_[nextIndex_ * stride_];
-   double doubleRawValue;
-   switch ( memoryRepresentation_ )
-   {
-      case Int8:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<int8_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case UInt8:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<uint8_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case Int16:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<int16_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case UInt16:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<uint16_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case Int32:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<int32_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case UInt32:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<uint32_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case Int64:
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<int64_t *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case Bool:
-         if ( *reinterpret_cast<bool *>( p ) )
-         {
-            doubleRawValue = floor( ( 1 - offset ) / scale + 0.5 );
-         }
-         else
-         {
-            doubleRawValue = floor( ( 0 - offset ) / scale + 0.5 );
-         }
-         break;
-      case Real32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         //??? fault if get special value: NaN, NegInf...
-
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<float *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case Real64:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         //??? fault if get special value: NaN, NegInf...
-
-         /// Calc (x-offset)/scale rounded to nearest integer, but keep in
-         /// floating point until sure is in bounds
-         doubleRawValue = floor( ( *reinterpret_cast<double *>( p ) - offset ) / scale + 0.5 );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
-      default:
-         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Make sure that value is representable in an int64_t
-   if ( doubleRawValue < INT64_MIN || ( doubleRawValue > ( static_cast<double>( INT64_MAX ) ) ) )
-   {
-      throw E57_EXCEPTION2( ErrorScaledValueNotRepresentable,
-                            "pathName=" + pathName_ + " value=" + toString( doubleRawValue ) );
-   }
-
-   auto rawValue = static_cast<int64_t>( doubleRawValue );
-
-   nextIndex_++;
-   return rawValue;
-}
-
-float SourceDestBufferImpl::getNextFloat()
-{
-   /// don't checkImageFileOpen
-
-   /// Verify index is within bounds
-   if ( nextIndex_ >= capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Fetch value from source buffer.
-   /// Convert from other formats to floating point if requested
-   char *p = &base_[nextIndex_ * stride_];
-   float value;
-   switch ( memoryRepresentation_ )
-   {
-      case Int8:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<int8_t *>( p ) );
-         break;
-      case UInt8:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<uint8_t *>( p ) );
-         break;
-      case Int16:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<int16_t *>( p ) );
-         break;
-      case UInt16:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<uint16_t *>( p ) );
-         break;
-      case Int32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<int32_t *>( p ) );
-         break;
-      case UInt32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<uint32_t *>( p ) );
-         break;
-      case Int64:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<float>( *reinterpret_cast<int64_t *>( p ) );
-         break;
-      case Bool:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-
-         /// Convert bool to 0/1, all non-zero values map to 1.0
-         value = ( *reinterpret_cast<bool *>( p ) ) ? 1.0F : 0.0F;
-         break;
-      case Real32:
-         value = *reinterpret_cast<float *>( p );
-         break;
-      case Real64:
+      else if ( std::is_same_v<T, uint16_t> )
       {
-         /// Check that exponent of user's value is not too large for single
-         /// precision number in file.
-         double d = *reinterpret_cast<double *>( p );
-
-         ///??? silently limit here?
-         if ( d < DOUBLE_MIN || DOUBLE_MAX < d )
-         {
-            throw E57_EXCEPTION2( ErrorReal64TooLarge,
-                                  "pathName=" + pathName_ + " value=" + toString( d ) );
-         }
-         value = static_cast<float>( d );
-         break;
+         memoryRepresentation_ = UInt16;
       }
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
-      default:
-         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-   nextIndex_++;
-   return value;
-}
-
-double SourceDestBufferImpl::getNextDouble()
-{
-   /// don't checkImageFileOpen
-
-   /// Verify index is within bounds
-   if ( nextIndex_ >= capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Fetch value from source buffer.
-   /// Convert from other formats to floating point if requested
-   char *p = &base_[nextIndex_ * stride_];
-   double value;
-   switch ( memoryRepresentation_ )
-   {
-      case Int8:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<int8_t *>( p ) );
-         break;
-      case UInt8:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<uint8_t *>( p ) );
-         break;
-      case Int16:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<int16_t *>( p ) );
-         break;
-      case UInt16:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<uint16_t *>( p ) );
-         break;
-      case Int32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<int32_t *>( p ) );
-         break;
-      case UInt32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<uint32_t *>( p ) );
-         break;
-      case Int64:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         value = static_cast<double>( *reinterpret_cast<int64_t *>( p ) );
-         break;
-      case Bool:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         /// Convert bool to 0/1, all non-zero values map to 1.0
-         value = ( *reinterpret_cast<bool *>( p ) ) ? 1.0 : 0.0;
-         break;
-      case Real32:
-         value = static_cast<double>( *reinterpret_cast<float *>( p ) );
-         break;
-      case Real64:
-         value = *reinterpret_cast<double *>( p );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
-      default:
-         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-   nextIndex_++;
-   return value;
-}
-
-ustring SourceDestBufferImpl::getNextString()
-{
-   /// don't checkImageFileOpen
-
-   /// Check have correct type buffer
-   if ( memoryRepresentation_ != UString )
-   {
-      throw E57_EXCEPTION2( ErrorExpectingUString, "pathName=" + pathName_ );
-   }
-
-   /// Verify index is within bounds
-   if ( nextIndex_ >= capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Get ustring from vector
-   return ( *ustrings_ )[nextIndex_++];
-}
-
-void SourceDestBufferImpl::setNextInt64( int64_t value )
-{
-   setNextInt64Array( &value, 1 );
-}
-
-void SourceDestBufferImpl::setNextInt64Array( const int64_t *values, size_t n )
-{
-   /// don't checkImageFileOpen
-
-   if ( n == 0 )
-   {
-      return;
-   }
-
-   /// Verify have room
-   if ( nextIndex_ + n > capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   /// Calc start of memory location, index into buffer using stride_ (the
-   /// distance between elements).
-   char *p = &base_[nextIndex_ * stride_];
-
-   switch ( memoryRepresentation_ )
-   {
-      case Int8:
-         checkRange<int8_t>( values, n, pathName_, ErrorValueNotRepresentable );
-         copy<int8_t>( p, stride_, values, n );
-         break;
-      case UInt8:
-         checkRange<uint8_t>( values, n, pathName_, ErrorValueNotRepresentable );
-         copy<uint8_t>( p, stride_, values, n );
-         break;
-      case Int16:
-         checkRange<int16_t>( values, n, pathName_, ErrorValueNotRepresentable );
-         copy<int16_t>( p, stride_, values, n );
-         break;
-      case UInt16:
-         checkRange<uint16_t>( values, n, pathName_, ErrorValueNotRepresentable );
-         copy<uint16_t>( p, stride_, values, n );
-         break;
-      case Int32:
-         checkRange<int32_t>( values, n, pathName_, ErrorValueNotRepresentable );
-         copy<int32_t>( p, stride_, values, n );
-         break;
-      case UInt32:
-         checkRange<uint32_t>( values, n, pathName_, ErrorValueNotRepresentable );
-         copy<uint32_t>( p, stride_, values, n );
-         break;
-      case Int64:
-         copy<int64_t>( p, stride_, values, n );
-         break;
-      case Bool:
-         copy<bool>( p, stride_, values, n );
-         break;
-      case Real32:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         //??? very large integers may lose some lowest bits here. error?
-         copy<float>( p, stride_, values, n );
-         break;
-      case Real64:
-         if ( !doConversion_ )
-         {
-            throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
-         }
-         copy<double>( p, stride_, values, n );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
-   }
-
-   nextIndex_ += static_cast<unsigned int>( n );
-}
-
-void SourceDestBufferImpl::setNextInt64( int64_t value, double scale, double offset )
-{
-   setNextInt64Array( &value, 1, scale, offset );
-}
-
-void SourceDestBufferImpl::setNextInt64Array( const int64_t *values, size_t n, double scale,
-                                              double offset )
-{
-   /// don't checkImageFileOpen
-
-   /// Apply a scale and offset to numbers from file before putting in user's
-   /// buffer.
-
-   /// Incorporating the scale is optional (requested by user when constructing
-   /// the sdbuf). If the user did not request scaling, then we send raw values
-   /// to user's buffer.
-   if ( !doScaling_ )
-   {
-      /// Use raw value routine, then bail out.
-      setNextInt64Array( values, n );
-      return;
-   }
-
-   if ( n == 0 )
-   {
-      return;
-   }
-
-   /// Verify have room
-   if ( nextIndex_ + n > capacity_ )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
-   }
-
-   // Process values in chunks on stack
-   constexpr size_t ChunkSize = 256;
-   for ( size_t done = 0; done < n; )
-   {
-      const size_t k = std::min( ChunkSize, n - done );
-
-      double scaledValues[ChunkSize];
-      const bool toReal = memoryRepresentation_ == Real32 || memoryRepresentation_ == Real64;
-      for ( size_t i = 0; i < k; ++i )
+      else if ( std::is_same_v<T, int32_t> )
       {
-         /// Calc x*scale+offset
-         if ( toReal )
-         {
-            /// Value will be stored in some floating point rep in user's buffer, so
-            /// keep full resolution here.
-            scaledValues[i] = values[done + i] * scale + offset;
-         }
-         else
-         {
-            /// Value will represented as some integer in user's buffer, so round to
-            /// nearest integer here. But keep in floating point rep until we know
-            /// that the value is representable in the user's buffer.
-            scaledValues[i] = floor( values[done + i] * scale + offset + 0.5 );
-         }
+         memoryRepresentation_ = Int32;
+      }
+      else if ( std::is_same_v<T, uint32_t> )
+      {
+         memoryRepresentation_ = UInt32;
+      }
+      else if ( std::is_same_v<T, int64_t> )
+      {
+         memoryRepresentation_ = Int64;
+      }
+      else if ( std::is_same_v<T, bool> )
+      {
+         memoryRepresentation_ = Bool;
+      }
+      else if ( std::is_same_v<T, float> )
+      {
+         memoryRepresentation_ = Real32;
+      }
+      else if ( std::is_same_v<T, double> )
+      {
+         memoryRepresentation_ = Real64;
+      }
+
+      checkState_();
+   }
+
+   template void SourceDestBufferImpl::setTypeInfo<int8_t>( int8_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<uint8_t>( uint8_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<int16_t>( int16_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<uint16_t>( uint16_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<int32_t>( int32_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<uint32_t>( uint32_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<int64_t>( int64_t *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<bool>( bool *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<float>( float *base, size_t stride );
+   template void SourceDestBufferImpl::setTypeInfo<double>( double *base, size_t stride );
+
+   SourceDestBufferImpl::SourceDestBufferImpl( ImageFileImplWeakPtr destImageFile,
+                                               const ustring &pathName, std::vector<ustring> *b ) :
+      destImageFile_( destImageFile ), pathName_( pathName ), memoryRepresentation_( UString ),
+      ustrings_( b )
+   {
+      /// don't checkImageFileOpen, checkState_ will do it
+
+      /// Set capacity_ after testing that b is OK
+      if ( b == nullptr )
+      {
+         throw E57_EXCEPTION2( ErrorBadBuffer, "sdbuf.pathName=" + pathName );
+      }
+
+      capacity_ = b->size();
+
+      checkState_();
+
+      /// Note that capacity_ is set to the size() of the vector<>, not its
+      /// capacity(). The size() of *ustrings_ will not be changed as strings are
+      /// stored in it.
+   }
+
+   template <typename T> void SourceDestBufferImpl::_setNextRealArray( const T *inValues, size_t n )
+   {
+      static_assert( std::is_same_v<T, double> || std::is_same_v<T, float>,
+                     "_setNextRealArray() requires float or double type" );
+
+      /// don't checkImageFileOpen
+
+      if ( n == 0 )
+      {
+         return;
+      }
+
+      /// Verify have room
+      if ( nextIndex_ + n > capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
       }
 
       /// Calc start of memory location, index into buffer using stride_ (the
@@ -890,282 +227,946 @@ void SourceDestBufferImpl::setNextInt64Array( const int64_t *values, size_t n, d
       switch ( memoryRepresentation_ )
       {
          case Int8:
-            checkRange<int8_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<int8_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            //??? fault if get special value: NaN, NegInf...  (all other ints below
+            // too)
+            checkRange<int8_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<int8_t>( p, stride_, inValues, n );
             break;
          case UInt8:
-            checkRange<uint8_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<uint8_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            checkRange<uint8_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<uint8_t>( p, stride_, inValues, n );
             break;
          case Int16:
-            checkRange<int16_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<int16_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            checkRange<int16_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<int16_t>( p, stride_, inValues, n );
             break;
          case UInt16:
-            checkRange<uint16_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<uint16_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            checkRange<uint16_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<uint16_t>( p, stride_, inValues, n );
             break;
          case Int32:
-            checkRange<int32_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<int32_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            checkRange<int32_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<int32_t>( p, stride_, inValues, n );
             break;
          case UInt32:
-            checkRange<uint32_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<uint32_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            checkRange<uint32_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<uint32_t>( p, stride_, inValues, n );
             break;
          case Int64:
-            checkRange<int64_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<int64_t>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            checkRange<int64_t>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<int64_t>( p, stride_, inValues, n );
             break;
          case Bool:
-            copy<bool>( p, stride_, scaledValues, k );
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            copy<bool>( p, stride_, inValues, n );
+            break;
+         case Real32:
+            /// Does this count as conversion?  It loses information.
+            /// Check for really large exponents that can't fit in a single
+            /// precision
+            checkRange<float>( inValues, n, pathName_, ErrorValueNotRepresentable );
+            copy<float>( p, stride_, inValues, n );
+            break;
+         case Real64:
+            //??? does this count as a conversion?
+            copy<double>( p, stride_, inValues, n );
+            break;
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+      }
+
+      nextIndex_ += static_cast<unsigned int>( n );
+   }
+
+   void SourceDestBufferImpl::checkState_() const
+   {
+      /// Implement checkImageFileOpen functionality for SourceDestBufferImpl ctors
+      /// Throw an exception if destImageFile (destImageFile_) isn't open
+      ImageFileImplSharedPtr destImageFile( destImageFile_ );
+      if ( !destImageFile->isOpen() )
+      {
+         throw E57_EXCEPTION2( ErrorImageFileNotOpen, "fileName=" + destImageFile->fileName() );
+      }
+
+      /// Check pathName is well formed (can't verify path is defined until
+      /// associate sdbuffer with CompressedVector later)
+      ImageFileImplSharedPtr imf( destImageFile_ );
+      imf->pathNameCheckWellFormed( pathName_ );
+
+      if ( memoryRepresentation_ != UString )
+      {
+         if ( base_ == nullptr )
+         {
+            throw E57_EXCEPTION2( ErrorBadBuffer, "pathName=" + pathName_ );
+         }
+         if ( stride_ == 0 )
+         {
+            throw E57_EXCEPTION2( ErrorBadBuffer, "pathName=" + pathName_ );
+         }
+         //??? check base alignment, depending on CPU type
+         //??? check if stride too small, positive or negative
+      }
+      else
+      {
+         if ( ustrings_ == nullptr )
+         {
+            throw E57_EXCEPTION2( ErrorBadBuffer, "pathName=" + pathName_ );
+         }
+      }
+   }
+
+   int64_t SourceDestBufferImpl::getNextInt64()
+   {
+      /// don't checkImageFileOpen
+
+      /// Verify index is within bounds
+      if ( nextIndex_ >= capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Fetch value from source buffer.
+      /// Convert from non-integer formats if requested.
+      char *p = &base_[nextIndex_ * stride_];
+      int64_t value;
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+            value = static_cast<int64_t>( *reinterpret_cast<int8_t *>( p ) );
+            break;
+         case UInt8:
+            value = static_cast<int64_t>( *reinterpret_cast<uint8_t *>( p ) );
+            break;
+         case Int16:
+            value = static_cast<int64_t>( *reinterpret_cast<int16_t *>( p ) );
+            break;
+         case UInt16:
+            value = static_cast<int64_t>( *reinterpret_cast<uint16_t *>( p ) );
+            break;
+         case Int32:
+            value = static_cast<int64_t>( *reinterpret_cast<int32_t *>( p ) );
+            break;
+         case UInt32:
+            value = static_cast<int64_t>( *reinterpret_cast<uint32_t *>( p ) );
+            break;
+         case Int64:
+            value = *reinterpret_cast<int64_t *>( p );
+            break;
+         case Bool:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            /// Convert bool to 0/1, all non-zero values map to 1.0
+            value = ( *reinterpret_cast<bool *>( p ) ) ? 1 : 0;
             break;
          case Real32:
             if ( !doConversion_ )
             {
                throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
             }
-            /// Check that exponent of result is not too big for single precision
-            /// float
-            checkRange<float>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
-            copy<float>( p, stride_, scaledValues, k );
+            //??? fault if get special value: NaN, NegInf...
+            value = static_cast<int64_t>( *reinterpret_cast<float *>( p ) );
             break;
          case Real64:
             if ( !doConversion_ )
             {
                throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
             }
-            copy<double>( p, stride_, scaledValues, k );
+            //??? fault if get special value: NaN, NegInf...
+            value = static_cast<int64_t>( *reinterpret_cast<double *>( p ) );
+            break;
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+         default:
+            throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+      nextIndex_++;
+      return value;
+   }
+
+   int64_t SourceDestBufferImpl::getNextInt64( double scale, double offset )
+   {
+      /// don't checkImageFileOpen
+
+      /// Reverse scale (undo scaling) of a user's number to get raw value to put
+      /// in file.
+
+      /// Incorporating the scale is optional (requested by user when constructing
+      /// the sdbuf). If the user did not request scaling, then we get raw values
+      /// from user's buffer.
+      if ( !doScaling_ )
+      {
+         /// Just return raw value.
+         return getNextInt64();
+      }
+
+      /// Double check non-zero scale.  Going to divide by it below.
+      if ( scale == 0 )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Verify index is within bounds
+      if ( nextIndex_ >= capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Fetch value from source buffer.
+      /// Convert from non-integer formats if requested
+      char *p = &base_[nextIndex_ * stride_];
+      double doubleRawValue;
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<int8_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case UInt8:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<uint8_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case Int16:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<int16_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case UInt16:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<uint16_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case Int32:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<int32_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case UInt32:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<uint32_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case Int64:
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<int64_t *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case Bool:
+            if ( *reinterpret_cast<bool *>( p ) )
+            {
+               doubleRawValue = floor( ( 1 - offset ) / scale + 0.5 );
+            }
+            else
+            {
+               doubleRawValue = floor( ( 0 - offset ) / scale + 0.5 );
+            }
+            break;
+         case Real32:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            //??? fault if get special value: NaN, NegInf...
+
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<float *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case Real64:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            //??? fault if get special value: NaN, NegInf...
+
+            /// Calc (x-offset)/scale rounded to nearest integer, but keep in
+            /// floating point until sure is in bounds
+            doubleRawValue = floor( ( *reinterpret_cast<double *>( p ) - offset ) / scale + 0.5 );
+            break;
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+         default:
+            throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Make sure that value is representable in an int64_t
+      if ( doubleRawValue < INT64_MIN || ( doubleRawValue > ( static_cast<double>( INT64_MAX ) ) ) )
+      {
+         throw E57_EXCEPTION2( ErrorScaledValueNotRepresentable,
+                               "pathName=" + pathName_ + " value=" + toString( doubleRawValue ) );
+      }
+
+      auto rawValue = static_cast<int64_t>( doubleRawValue );
+
+      nextIndex_++;
+      return rawValue;
+   }
+
+   float SourceDestBufferImpl::getNextFloat()
+   {
+      /// don't checkImageFileOpen
+
+      /// Verify index is within bounds
+      if ( nextIndex_ >= capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Fetch value from source buffer.
+      /// Convert from other formats to floating point if requested
+      char *p = &base_[nextIndex_ * stride_];
+      float value;
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<int8_t *>( p ) );
+            break;
+         case UInt8:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<uint8_t *>( p ) );
+            break;
+         case Int16:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<int16_t *>( p ) );
+            break;
+         case UInt16:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<uint16_t *>( p ) );
+            break;
+         case Int32:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<int32_t *>( p ) );
+            break;
+         case UInt32:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<uint32_t *>( p ) );
+            break;
+         case Int64:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<float>( *reinterpret_cast<int64_t *>( p ) );
+            break;
+         case Bool:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+
+            /// Convert bool to 0/1, all non-zero values map to 1.0
+            value = ( *reinterpret_cast<bool *>( p ) ) ? 1.0F : 0.0F;
+            break;
+         case Real32:
+            value = *reinterpret_cast<float *>( p );
+            break;
+         case Real64:
+         {
+            /// Check that exponent of user's value is not too large for single
+            /// precision number in file.
+            double d = *reinterpret_cast<double *>( p );
+
+            ///??? silently limit here?
+            if ( d < DOUBLE_MIN || DOUBLE_MAX < d )
+            {
+               throw E57_EXCEPTION2( ErrorReal64TooLarge,
+                                     "pathName=" + pathName_ + " value=" + toString( d ) );
+            }
+            value = static_cast<float>( d );
+            break;
+         }
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+         default:
+            throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+      nextIndex_++;
+      return value;
+   }
+
+   double SourceDestBufferImpl::getNextDouble()
+   {
+      /// don't checkImageFileOpen
+
+      /// Verify index is within bounds
+      if ( nextIndex_ >= capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Fetch value from source buffer.
+      /// Convert from other formats to floating point if requested
+      char *p = &base_[nextIndex_ * stride_];
+      double value;
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<int8_t *>( p ) );
+            break;
+         case UInt8:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<uint8_t *>( p ) );
+            break;
+         case Int16:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<int16_t *>( p ) );
+            break;
+         case UInt16:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<uint16_t *>( p ) );
+            break;
+         case Int32:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<int32_t *>( p ) );
+            break;
+         case UInt32:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<uint32_t *>( p ) );
+            break;
+         case Int64:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            value = static_cast<double>( *reinterpret_cast<int64_t *>( p ) );
+            break;
+         case Bool:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            /// Convert bool to 0/1, all non-zero values map to 1.0
+            value = ( *reinterpret_cast<bool *>( p ) ) ? 1.0 : 0.0;
+            break;
+         case Real32:
+            value = static_cast<double>( *reinterpret_cast<float *>( p ) );
+            break;
+         case Real64:
+            value = *reinterpret_cast<double *>( p );
+            break;
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+         default:
+            throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+      nextIndex_++;
+      return value;
+   }
+
+   ustring SourceDestBufferImpl::getNextString()
+   {
+      /// don't checkImageFileOpen
+
+      /// Check have correct type buffer
+      if ( memoryRepresentation_ != UString )
+      {
+         throw E57_EXCEPTION2( ErrorExpectingUString, "pathName=" + pathName_ );
+      }
+
+      /// Verify index is within bounds
+      if ( nextIndex_ >= capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Get ustring from vector
+      return ( *ustrings_ )[nextIndex_++];
+   }
+
+   void SourceDestBufferImpl::setNextInt64( int64_t value )
+   {
+      setNextInt64Array( &value, 1 );
+   }
+
+   void SourceDestBufferImpl::setNextInt64Array( const int64_t *values, size_t n )
+   {
+      /// don't checkImageFileOpen
+
+      if ( n == 0 )
+      {
+         return;
+      }
+
+      /// Verify have room
+      if ( nextIndex_ + n > capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Calc start of memory location, index into buffer using stride_ (the
+      /// distance between elements).
+      char *p = &base_[nextIndex_ * stride_];
+
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+            checkRange<int8_t>( values, n, pathName_, ErrorValueNotRepresentable );
+            copy<int8_t>( p, stride_, values, n );
+            break;
+         case UInt8:
+            checkRange<uint8_t>( values, n, pathName_, ErrorValueNotRepresentable );
+            copy<uint8_t>( p, stride_, values, n );
+            break;
+         case Int16:
+            checkRange<int16_t>( values, n, pathName_, ErrorValueNotRepresentable );
+            copy<int16_t>( p, stride_, values, n );
+            break;
+         case UInt16:
+            checkRange<uint16_t>( values, n, pathName_, ErrorValueNotRepresentable );
+            copy<uint16_t>( p, stride_, values, n );
+            break;
+         case Int32:
+            checkRange<int32_t>( values, n, pathName_, ErrorValueNotRepresentable );
+            copy<int32_t>( p, stride_, values, n );
+            break;
+         case UInt32:
+            checkRange<uint32_t>( values, n, pathName_, ErrorValueNotRepresentable );
+            copy<uint32_t>( p, stride_, values, n );
+            break;
+         case Int64:
+            copy<int64_t>( p, stride_, values, n );
+            break;
+         case Bool:
+            copy<bool>( p, stride_, values, n );
+            break;
+         case Real32:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            //??? very large integers may lose some lowest bits here. error?
+            copy<float>( p, stride_, values, n );
+            break;
+         case Real64:
+            if ( !doConversion_ )
+            {
+               throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+            }
+            copy<double>( p, stride_, values, n );
             break;
          case UString:
             throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
       }
 
-      done += k;
-      nextIndex_ += static_cast<unsigned int>( k );
+      nextIndex_ += static_cast<unsigned int>( n );
    }
-}
 
-void SourceDestBufferImpl::fillNextInt64( int64_t value, size_t n )
-{
-   if ( n == 0 )
+   void SourceDestBufferImpl::setNextInt64( int64_t value, double scale, double offset )
    {
-      return;
+      setNextInt64Array( &value, 1, scale, offset );
    }
 
-   /// Verify have room
-   if ( nextIndex_ + n > capacity_ )
+   void SourceDestBufferImpl::setNextInt64Array( const int64_t *values, size_t n, double scale,
+                                                 double offset )
    {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      /// don't checkImageFileOpen
+
+      /// Apply a scale and offset to numbers from file before putting in user's
+      /// buffer.
+
+      /// Incorporating the scale is optional (requested by user when constructing
+      /// the sdbuf). If the user did not request scaling, then we send raw values
+      /// to user's buffer.
+      if ( !doScaling_ )
+      {
+         /// Use raw value routine, then bail out.
+         setNextInt64Array( values, n );
+         return;
+      }
+
+      if ( n == 0 )
+      {
+         return;
+      }
+
+      /// Verify have room
+      if ( nextIndex_ + n > capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      // Process values in chunks on stack
+      constexpr size_t ChunkSize = 256;
+      for ( size_t done = 0; done < n; )
+      {
+         const size_t k = std::min( ChunkSize, n - done );
+
+         double scaledValues[ChunkSize];
+         const bool toReal = memoryRepresentation_ == Real32 || memoryRepresentation_ == Real64;
+         for ( size_t i = 0; i < k; ++i )
+         {
+            /// Calc x*scale+offset
+            if ( toReal )
+            {
+               /// Value will be stored in some floating point rep in user's buffer, so
+               /// keep full resolution here.
+               scaledValues[i] = values[done + i] * scale + offset;
+            }
+            else
+            {
+               /// Value will represented as some integer in user's buffer, so round to
+               /// nearest integer here. But keep in floating point rep until we know
+               /// that the value is representable in the user's buffer.
+               scaledValues[i] = floor( values[done + i] * scale + offset + 0.5 );
+            }
+         }
+
+         /// Calc start of memory location, index into buffer using stride_ (the
+         /// distance between elements).
+         char *p = &base_[nextIndex_ * stride_];
+
+         switch ( memoryRepresentation_ )
+         {
+            case Int8:
+               checkRange<int8_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<int8_t>( p, stride_, scaledValues, k );
+               break;
+            case UInt8:
+               checkRange<uint8_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<uint8_t>( p, stride_, scaledValues, k );
+               break;
+            case Int16:
+               checkRange<int16_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<int16_t>( p, stride_, scaledValues, k );
+               break;
+            case UInt16:
+               checkRange<uint16_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<uint16_t>( p, stride_, scaledValues, k );
+               break;
+            case Int32:
+               checkRange<int32_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<int32_t>( p, stride_, scaledValues, k );
+               break;
+            case UInt32:
+               checkRange<uint32_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<uint32_t>( p, stride_, scaledValues, k );
+               break;
+            case Int64:
+               checkRange<int64_t>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<int64_t>( p, stride_, scaledValues, k );
+               break;
+            case Bool:
+               copy<bool>( p, stride_, scaledValues, k );
+               break;
+            case Real32:
+               if ( !doConversion_ )
+               {
+                  throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+               }
+               /// Check that exponent of result is not too big for single precision
+               /// float
+               checkRange<float>( scaledValues, k, pathName_, ErrorScaledValueNotRepresentable );
+               copy<float>( p, stride_, scaledValues, k );
+               break;
+            case Real64:
+               if ( !doConversion_ )
+               {
+                  throw E57_EXCEPTION2( ErrorConversionRequired, "pathName=" + pathName_ );
+               }
+               copy<double>( p, stride_, scaledValues, k );
+               break;
+            case UString:
+               throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+         }
+
+         done += k;
+         nextIndex_ += static_cast<unsigned int>( k );
+      }
    }
 
-   char *p = &base_[nextIndex_ * stride_];
-
-   // check and store first value
-   setNextInt64Array( &value, 1 );
-
-   // replicate first value into remaining slots
-   switch ( memoryRepresentation_ )
+   void SourceDestBufferImpl::fillNextInt64( int64_t value, size_t n )
    {
-      case Int8:
-      case UInt8:
-      case Bool:
-         replicate( p, stride_, sizeof( uint8_t ), n );
-         break;
-      case Int16:
-      case UInt16:
-         replicate( p, stride_, sizeof( uint16_t ), n );
-         break;
-      case Int32:
-      case UInt32:
-      case Real32:
-         replicate( p, stride_, sizeof( uint32_t ), n );
-         break;
-      case Int64:
-      case Real64:
-         replicate( p, stride_, sizeof( uint64_t ), n );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+      if ( n == 0 )
+      {
+         return;
+      }
+
+      /// Verify have room
+      if ( nextIndex_ + n > capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      char *p = &base_[nextIndex_ * stride_];
+
+      // check and store first value
+      setNextInt64Array( &value, 1 );
+
+      // replicate first value into remaining slots
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+         case UInt8:
+         case Bool:
+            replicate( p, stride_, sizeof( uint8_t ), n );
+            break;
+         case Int16:
+         case UInt16:
+            replicate( p, stride_, sizeof( uint16_t ), n );
+            break;
+         case Int32:
+         case UInt32:
+         case Real32:
+            replicate( p, stride_, sizeof( uint32_t ), n );
+            break;
+         case Int64:
+         case Real64:
+            replicate( p, stride_, sizeof( uint64_t ), n );
+            break;
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+      }
+
+      nextIndex_ += static_cast<unsigned int>( n - 1 );
    }
 
-   nextIndex_ += static_cast<unsigned int>( n - 1 );
-}
-
-void SourceDestBufferImpl::fillNextInt64( int64_t value, size_t n, double scale, double offset )
-{
-   if ( n == 0 )
+   void SourceDestBufferImpl::fillNextInt64( int64_t value, size_t n, double scale, double offset )
    {
-      return;
+      if ( n == 0 )
+      {
+         return;
+      }
+
+      /// Verify have room
+      if ( nextIndex_ + n > capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      char *p = &base_[nextIndex_ * stride_];
+
+      // check, scale and store first value
+      setNextInt64Array( &value, 1, scale, offset );
+
+      // replicate first value into remaining slots
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+         case UInt8:
+         case Bool:
+            replicate( p, stride_, sizeof( uint8_t ), n );
+            break;
+         case Int16:
+         case UInt16:
+            replicate( p, stride_, sizeof( uint16_t ), n );
+            break;
+         case Int32:
+         case UInt32:
+         case Real32:
+            replicate( p, stride_, sizeof( uint32_t ), n );
+            break;
+         case Int64:
+         case Real64:
+            replicate( p, stride_, sizeof( uint64_t ), n );
+            break;
+         case UString:
+            throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+      }
+
+      nextIndex_ += static_cast<unsigned int>( n - 1 );
    }
 
-   /// Verify have room
-   if ( nextIndex_ + n > capacity_ )
+   void SourceDestBufferImpl::setNextFloat( float value )
    {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      _setNextRealArray( &value, 1 );
    }
 
-   char *p = &base_[nextIndex_ * stride_];
-
-   // check, scale and store first value
-   setNextInt64Array( &value, 1, scale, offset );
-
-   // replicate first value into remaining slots
-   switch ( memoryRepresentation_ )
+   void SourceDestBufferImpl::setNextDouble( double value )
    {
-      case Int8:
-      case UInt8:
-      case Bool:
-         replicate( p, stride_, sizeof( uint8_t ), n );
-         break;
-      case Int16:
-      case UInt16:
-         replicate( p, stride_, sizeof( uint16_t ), n );
-         break;
-      case Int32:
-      case UInt32:
-      case Real32:
-         replicate( p, stride_, sizeof( uint32_t ), n );
-         break;
-      case Int64:
-      case Real64:
-         replicate( p, stride_, sizeof( uint64_t ), n );
-         break;
-      case UString:
-         throw E57_EXCEPTION2( ErrorExpectingNumeric, "pathName=" + pathName_ );
+      _setNextRealArray( &value, 1 );
    }
 
-   nextIndex_ += static_cast<unsigned int>( n - 1 );
-}
-
-void SourceDestBufferImpl::setNextFloat( float value )
-{
-   _setNextRealArray( &value, 1 );
-}
-
-void SourceDestBufferImpl::setNextDouble( double value )
-{
-   _setNextRealArray( &value, 1 );
-}
-
-void SourceDestBufferImpl::setNextFloatArray( const float *values, size_t n )
-{
-   _setNextRealArray( values, n );
-}
-
-void SourceDestBufferImpl::setNextDoubleArray( const double *values, size_t n )
-{
-   _setNextRealArray( values, n );
-}
-
-void SourceDestBufferImpl::setNextString( const ustring &value )
-{
-   /// don't checkImageFileOpen
-
-   if ( memoryRepresentation_ != UString )
+   void SourceDestBufferImpl::setNextFloatArray( const float *values, size_t n )
    {
-      throw E57_EXCEPTION2( ErrorExpectingUString, "pathName=" + pathName_ );
+      _setNextRealArray( values, n );
    }
 
-   /// Verify have room.
-   if ( nextIndex_ >= capacity_ )
+   void SourceDestBufferImpl::setNextDoubleArray( const double *values, size_t n )
    {
-      throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      _setNextRealArray( values, n );
    }
 
-   /// Assign to already initialized element in vector
-   ( *ustrings_ )[nextIndex_] = value;
-   nextIndex_++;
-}
+   void SourceDestBufferImpl::setNextString( const ustring &value )
+   {
+      /// don't checkImageFileOpen
 
-void SourceDestBufferImpl::checkCompatible(
-   const std::shared_ptr<SourceDestBufferImpl> &newBuf ) const
-{
-   if ( pathName_ != newBuf->pathName() )
-   {
-      throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
-                            "pathName=" + pathName_ + " newPathName=" + newBuf->pathName() );
+      if ( memoryRepresentation_ != UString )
+      {
+         throw E57_EXCEPTION2( ErrorExpectingUString, "pathName=" + pathName_ );
+      }
+
+      /// Verify have room.
+      if ( nextIndex_ >= capacity_ )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "pathName=" + pathName_ );
+      }
+
+      /// Assign to already initialized element in vector
+      ( *ustrings_ )[nextIndex_] = value;
+      nextIndex_++;
    }
-   if ( memoryRepresentation_ != newBuf->memoryRepresentation() )
+
+   void SourceDestBufferImpl::checkCompatible(
+      const std::shared_ptr<SourceDestBufferImpl> &newBuf ) const
    {
-      throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
-                            "memoryRepresentation=" + toString( memoryRepresentation_ ) +
-                               " newMemoryType=" + toString( newBuf->memoryRepresentation() ) );
+      if ( pathName_ != newBuf->pathName() )
+      {
+         throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
+                               "pathName=" + pathName_ + " newPathName=" + newBuf->pathName() );
+      }
+      if ( memoryRepresentation_ != newBuf->memoryRepresentation() )
+      {
+         throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
+                               "memoryRepresentation=" + toString( memoryRepresentation_ ) +
+                                  " newMemoryType=" + toString( newBuf->memoryRepresentation() ) );
+      }
+      if ( capacity_ != newBuf->capacity() )
+      {
+         throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
+                               "capacity=" + toString( capacity_ ) +
+                                  " newCapacity=" + toString( newBuf->capacity() ) );
+      }
+      if ( doConversion_ != newBuf->doConversion() )
+      {
+         throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
+                               "doConversion=" + toString( doConversion_ ) +
+                                  "newDoConversion=" + toString( newBuf->doConversion() ) );
+      }
+      if ( stride_ != newBuf->stride() )
+      {
+         throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
+                               "stride=" + toString( stride_ ) +
+                                  " newStride=" + toString( newBuf->stride() ) );
+      }
    }
-   if ( capacity_ != newBuf->capacity() )
-   {
-      throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
-                            "capacity=" + toString( capacity_ ) +
-                               " newCapacity=" + toString( newBuf->capacity() ) );
-   }
-   if ( doConversion_ != newBuf->doConversion() )
-   {
-      throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
-                            "doConversion=" + toString( doConversion_ ) +
-                               "newDoConversion=" + toString( newBuf->doConversion() ) );
-   }
-   if ( stride_ != newBuf->stride() )
-   {
-      throw E57_EXCEPTION2( ErrorBuffersNotCompatible,
-                            "stride=" + toString( stride_ ) +
-                               " newStride=" + toString( newBuf->stride() ) );
-   }
-}
 
 #ifdef E57_ENABLE_DIAGNOSTIC_OUTPUT
-void SourceDestBufferImpl::dump( int indent, std::ostream &os )
-{
-   /// don't checkImageFileOpen
-
-   os << space( indent ) << "pathName:             " << pathName_ << std::endl;
-   os << space( indent ) << "memoryRepresentation: ";
-   switch ( memoryRepresentation_ )
+   void SourceDestBufferImpl::dump( int indent, std::ostream &os )
    {
-      case Int8:
-         os << "int8_t" << std::endl;
-         break;
-      case UInt8:
-         os << "uint8_t" << std::endl;
-         break;
-      case Int16:
-         os << "int16_t" << std::endl;
-         break;
-      case UInt16:
-         os << "uint16_t" << std::endl;
-         break;
-      case Int32:
-         os << "int32_t" << std::endl;
-         break;
-      case UInt32:
-         os << "uint32_t" << std::endl;
-         break;
-      case Int64:
-         os << "int64_t" << std::endl;
-         break;
-      case Bool:
-         os << "bool" << std::endl;
-         break;
-      case Real32:
-         os << "float" << std::endl;
-         break;
-      case Real64:
-         os << "double" << std::endl;
-         break;
-      case UString:
-         os << "ustring" << std::endl;
-         break;
-      default:
-         os << "<unknown>" << std::endl;
-         break;
+      /// don't checkImageFileOpen
+
+      os << space( indent ) << "pathName:             " << pathName_ << std::endl;
+      os << space( indent ) << "memoryRepresentation: ";
+      switch ( memoryRepresentation_ )
+      {
+         case Int8:
+            os << "int8_t" << std::endl;
+            break;
+         case UInt8:
+            os << "uint8_t" << std::endl;
+            break;
+         case Int16:
+            os << "int16_t" << std::endl;
+            break;
+         case UInt16:
+            os << "uint16_t" << std::endl;
+            break;
+         case Int32:
+            os << "int32_t" << std::endl;
+            break;
+         case UInt32:
+            os << "uint32_t" << std::endl;
+            break;
+         case Int64:
+            os << "int64_t" << std::endl;
+            break;
+         case Bool:
+            os << "bool" << std::endl;
+            break;
+         case Real32:
+            os << "float" << std::endl;
+            break;
+         case Real64:
+            os << "double" << std::endl;
+            break;
+         case UString:
+            os << "ustring" << std::endl;
+            break;
+         default:
+            os << "<unknown>" << std::endl;
+            break;
+      }
+      os << space( indent ) << "base:                 " << static_cast<const void *>( base_ )
+         << std::endl;
+      os << space( indent ) << "ustrings:             " << static_cast<const void *>( ustrings_ )
+         << std::endl;
+      os << space( indent ) << "capacity:             " << capacity_ << std::endl;
+      os << space( indent ) << "doConversion:         " << doConversion_ << std::endl;
+      os << space( indent ) << "doScaling:            " << doScaling_ << std::endl;
+      os << space( indent ) << "stride:               " << stride_ << std::endl;
+      os << space( indent ) << "nextIndex:            " << nextIndex_ << std::endl;
    }
-   os << space( indent ) << "base:                 " << static_cast<const void *>( base_ )
-      << std::endl;
-   os << space( indent ) << "ustrings:             " << static_cast<const void *>( ustrings_ )
-      << std::endl;
-   os << space( indent ) << "capacity:             " << capacity_ << std::endl;
-   os << space( indent ) << "doConversion:         " << doConversion_ << std::endl;
-   os << space( indent ) << "doScaling:            " << doScaling_ << std::endl;
-   os << space( indent ) << "stride:               " << stride_ << std::endl;
-   os << space( indent ) << "nextIndex:            " << nextIndex_ << std::endl;
-}
 #endif
+}

@@ -92,8 +92,6 @@
 #include <cassert>
 #endif
 
-using namespace e57;
-
 namespace
 {
    inline uint32_t swap_uint32( uint32_t val )
@@ -120,727 +118,729 @@ namespace
    }
 }
 
-/// Tool class to read buffer efficiently without multiplying copy operations.
-///
-/// @warning Pointer input is handled by user!
-class e57::BufferView
+namespace e57
 {
-public:
-   /// @param [in] input filled buffer owned by caller
-   /// @param [in] size size of input
-   BufferView( const char *input, uint64_t size ) : streamSize_( size ), stream_( input )
+   /// Tool class to read buffer efficiently without multiplying copy operations.
+   ///
+   /// @warning Pointer input is handled by user!
+   class BufferView
    {
-   }
-
-   uint64_t pos() const
-   {
-      return cursorStream_;
-   }
-
-   bool seek( uint64_t offset, int whence )
-   {
-      if ( whence == SEEK_CUR )
+   public:
+      /// @param [in] input filled buffer owned by caller
+      /// @param [in] size size of input
+      BufferView( const char *input, uint64_t size ) : streamSize_( size ), stream_( input )
       {
-         cursorStream_ += offset;
-      }
-      else if ( whence == SEEK_SET )
-      {
-         cursorStream_ = offset;
-      }
-      else if ( whence == SEEK_END )
-      {
-         cursorStream_ = streamSize_ - offset;
       }
 
-      if ( cursorStream_ > streamSize_ )
+      uint64_t pos() const
       {
-         cursorStream_ = streamSize_;
-         return false;
+         return cursorStream_;
       }
 
-      return true;
-   }
-
-   void read( char *buffer, uint64_t count )
-   {
-      const uint64_t start = cursorStream_;
-
-      // Written as ( count > streamSize_ - start ) rather than ( start + count > streamSize_ )
-      // so the check itself cannot overflow.
-      if ( start > streamSize_ || count > streamSize_ - start )
+      bool seek( uint64_t offset, int whence )
       {
-         throw E57_EXCEPTION2( ErrorReadFailed, "pos=" + toString( start ) +
-                                                   " count=" + toString( count ) +
-                                                   " bufferSize=" + toString( streamSize_ ) );
-      }
-
-      for ( uint64_t i = 0; i < count; ++i )
-      {
-         buffer[i] = stream_[start + i];
-         ++cursorStream_;
-      }
-   }
-
-private:
-   const uint64_t streamSize_;
-   uint64_t cursorStream_ = 0;
-   const char *stream_;
-};
-
-CheckedFile::CheckedFile( const ustring &fileName, Mode mode, ReadChecksumPolicy policy ) :
-   fileName_( fileName ), checkSumPolicy_( policy )
-{
-   switch ( mode )
-   {
-      case Read:
-      {
-         constexpr int readFlags = O_RDONLY | O_BINARY;
-
-         fd_ = open64( fileName_, readFlags, 0 );
-
-         readOnly_ = true;
-
-         physicalLength_ = lseek64( 0LL, SEEK_END );
-
-         if ( physicalLength_ % 1024 != 0 )
+         if ( whence == SEEK_CUR )
          {
-            throw E57_EXCEPTION2( ErrorBadInputDataSize,
-                                  "file length is " + toString( physicalLength_ ) + " bytes" );
+            cursorStream_ += offset;
+         }
+         else if ( whence == SEEK_SET )
+         {
+            cursorStream_ = offset;
+         }
+         else if ( whence == SEEK_END )
+         {
+            cursorStream_ = streamSize_ - offset;
          }
 
-         lseek64( 0, SEEK_SET );
+         if ( cursorStream_ > streamSize_ )
+         {
+            cursorStream_ = streamSize_;
+            return false;
+         }
 
-         logicalLength_ = physicalToLogical( physicalLength_ );
-
-         cache_.resize( cacheMaxPageCount * physicalPageSize );
+         return true;
       }
-      break;
 
-      case Write:
+      void read( char *buffer, uint64_t count )
       {
-         // File truncated to zero length if already exists
+         const uint64_t start = cursorStream_;
 
-         constexpr int writeFlags = O_RDWR | O_CREAT | O_TRUNC | O_BINARY;
+         // Written as ( count > streamSize_ - start ) rather than ( start + count > streamSize_ )
+         // so the check itself cannot overflow.
+         if ( start > streamSize_ || count > streamSize_ - start )
+         {
+            throw E57_EXCEPTION2( ErrorReadFailed, "pos=" + toString( start ) +
+                                                      " count=" + toString( count ) +
+                                                      " bufferSize=" + toString( streamSize_ ) );
+         }
+
+         for ( uint64_t i = 0; i < count; ++i )
+         {
+            buffer[i] = stream_[start + i];
+            ++cursorStream_;
+         }
+      }
+
+   private:
+      const uint64_t streamSize_;
+      uint64_t cursorStream_ = 0;
+      const char *stream_;
+   };
+
+   CheckedFile::CheckedFile( const ustring &fileName, Mode mode, ReadChecksumPolicy policy ) :
+      fileName_( fileName ), checkSumPolicy_( policy )
+   {
+      switch ( mode )
+      {
+         case Read:
+         {
+            constexpr int readFlags = O_RDONLY | O_BINARY;
+
+            fd_ = open64( fileName_, readFlags, 0 );
+
+            readOnly_ = true;
+
+            physicalLength_ = lseek64( 0LL, SEEK_END );
+
+            if ( physicalLength_ % 1024 != 0 )
+            {
+               throw E57_EXCEPTION2( ErrorBadInputDataSize,
+                                     "file length is " + toString( physicalLength_ ) + " bytes" );
+            }
+
+            lseek64( 0, SEEK_SET );
+
+            logicalLength_ = physicalToLogical( physicalLength_ );
+
+            cache_.resize( cacheMaxPageCount * physicalPageSize );
+         }
+         break;
+
+         case Write:
+         {
+            // File truncated to zero length if already exists
+
+            constexpr int writeFlags = O_RDWR | O_CREAT | O_TRUNC | O_BINARY;
 #if defined( _MSC_VER )
-         constexpr int writeMode = S_IREAD | S_IWRITE;
+            constexpr int writeMode = S_IREAD | S_IWRITE;
 #else
-         constexpr int writeMode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH;
+            constexpr int writeMode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH;
 #endif
 
-         fd_ = open64( fileName_, writeFlags, writeMode );
+            fd_ = open64( fileName_, writeFlags, writeMode );
+         }
+         break;
       }
-      break;
    }
-}
 
-CheckedFile::CheckedFile( const char *input, uint64_t size, ReadChecksumPolicy policy ) :
-   fileName_( "<StreamBuffer>" ), checkSumPolicy_( policy )
-{
-   if ( size % 1024 != 0 )
+   CheckedFile::CheckedFile( const char *input, uint64_t size, ReadChecksumPolicy policy ) :
+      fileName_( "<StreamBuffer>" ), checkSumPolicy_( policy )
    {
-      throw E57_EXCEPTION2( ErrorBadInputDataSize,
-                            "buffer length is " + toString( size ) + " bytes" );
+      if ( size % 1024 != 0 )
+      {
+         throw E57_EXCEPTION2( ErrorBadInputDataSize,
+                               "buffer length is " + toString( size ) + " bytes" );
+      }
+
+      bufView_ = new BufferView( input, size );
+
+      readOnly_ = true;
+
+      physicalLength_ = lseek64( 0LL, SEEK_END );
+      lseek64( 0, SEEK_SET );
+
+      logicalLength_ = physicalToLogical( physicalLength_ );
    }
 
-   bufView_ = new BufferView( input, size );
-
-   readOnly_ = true;
-
-   physicalLength_ = lseek64( 0LL, SEEK_END );
-   lseek64( 0, SEEK_SET );
-
-   logicalLength_ = physicalToLogical( physicalLength_ );
-}
-
-int CheckedFile::open64( const ustring &fileName, int flags, int mode )
-{
+   int CheckedFile::open64( const ustring &fileName, int flags, int mode )
+   {
 #if defined( _MSC_VER )
-   // Handle UTF-8 file names - Windows requires conversion to UTF-16
-   // Ref:
-   // https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-multibytetowidechar
-   std::wstring widePath;
-   int sizeUtf16 = ::MultiByteToWideChar( CP_UTF8, 0, fileName.c_str(), -1, NULL, 0 );
-   if ( sizeUtf16 > 0 )
-   {
-      widePath.resize( sizeUtf16 + 1 );
-      sizeUtf16 =
-         ::MultiByteToWideChar( CP_UTF8, 0, fileName.c_str(), -1, &widePath[0], sizeUtf16 );
-   }
-   if ( sizeUtf16 <= 0 )
-   {
-      throw E57_EXCEPTION2( ErrorOpenFailed,
-                            "Error in converting file name to UTF16. fileName=" + fileName );
-   }
+      // Handle UTF-8 file names - Windows requires conversion to UTF-16
+      // Ref:
+      // https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-multibytetowidechar
+      std::wstring widePath;
+      int sizeUtf16 = ::MultiByteToWideChar( CP_UTF8, 0, fileName.c_str(), -1, NULL, 0 );
+      if ( sizeUtf16 > 0 )
+      {
+         widePath.resize( sizeUtf16 + 1 );
+         sizeUtf16 =
+            ::MultiByteToWideChar( CP_UTF8, 0, fileName.c_str(), -1, &widePath[0], sizeUtf16 );
+      }
+      if ( sizeUtf16 <= 0 )
+      {
+         throw E57_EXCEPTION2( ErrorOpenFailed,
+                               "Error in converting file name to UTF16. fileName=" + fileName );
+      }
 
-   // Ref: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/sopen-s-wsopen-s
-   int handle;
-   errno_t err = _wsopen_s( &handle, widePath.c_str(), flags, _SH_DENYNO, mode );
-   if ( err != 0 )
-   {
+      // Ref: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/sopen-s-wsopen-s
+      int handle;
+      errno_t err = _wsopen_s( &handle, widePath.c_str(), flags, _SH_DENYNO, mode );
+      if ( err != 0 )
+      {
 // MSVC doesn't implement strerrorlen_s for some unknown reason, so just disable the warning
 #pragma warning( push )
 #pragma warning( disable : 4996 )
 
-      throw E57_EXCEPTION2( ErrorOpenFailed, "errno=" + toString( errno ) + " error='" +
-                                                strerror( errno ) + "' fileName=" + fileName +
-                                                " flags=" + toString( flags ) +
-                                                " mode=" + toString( mode ) );
+         throw E57_EXCEPTION2( ErrorOpenFailed, "errno=" + toString( errno ) + " error='" +
+                                                   strerror( errno ) + "' fileName=" + fileName +
+                                                   " flags=" + toString( flags ) +
+                                                   " mode=" + toString( mode ) );
 
 #pragma warning( pop )
-   }
-   return handle;
+      }
+      return handle;
 #elif defined( __GNUC__ )
-   int fd = ::open( fileName_.c_str(), flags, mode );
-   if ( fd < 0 )
-   {
-      throw E57_EXCEPTION2( ErrorOpenFailed, "errno=" + toString( errno ) + " error='" +
-                                                strerror( errno ) + "' fileName=" + fileName +
-                                                " flags=" + toString( flags ) +
-                                                " mode=" + toString( mode ) );
-   }
-   return fd;
+      int fd = ::open( fileName_.c_str(), flags, mode );
+      if ( fd < 0 )
+      {
+         throw E57_EXCEPTION2( ErrorOpenFailed, "errno=" + toString( errno ) + " error='" +
+                                                   strerror( errno ) + "' fileName=" + fileName +
+                                                   " flags=" + toString( flags ) +
+                                                   " mode=" + toString( mode ) );
+      }
+      return fd;
 #else
 #error "no supported compiler defined"
 #endif
-}
-
-CheckedFile::~CheckedFile()
-{
-   try
-   {
-      close(); //??? what if already closed?
-   }
-   catch ( ... )
-   {
-      //??? report?
-   }
-}
-
-void CheckedFile::read( char *buf, size_t nRead, size_t /*bufSize*/ )
-{
-   //??? what if read past logical end?, or physical end?
-   //??? need to keep track of logical length?
-   //??? check bufSize OK
-
-   const uint64_t end = position( Logical ) + nRead;
-   const uint64_t logicalLength = length( Logical );
-
-   if ( end > logicalLength )
-   {
-      throw E57_EXCEPTION2( ErrorInternal, "fileName=" + fileName_ + " end=" + toString( end ) +
-                                              " length=" + toString( logicalLength ) );
    }
 
-   uint64_t page = 0;
-   size_t pageOffset = 0;
-
-   getCurrentPageAndOffset( page, pageOffset );
-
-   size_t n = std::min( nRead, logicalPageSize - pageOffset );
-
-   // Allocate temp page buffer
-   std::vector<char> page_buffer_v( physicalPageSize );
-   char *page_buffer = page_buffer_v.data();
-
-   while ( nRead > 0 )
+   CheckedFile::~CheckedFile()
    {
-      readPhysicalPage( page_buffer, page );
-
-      switch ( checkSumPolicy_ )
+      try
       {
-         case ChecksumPolicy::ChecksumNone:
-            break;
+         close(); //??? what if already closed?
+      }
+      catch ( ... )
+      {
+         //??? report?
+      }
+   }
 
-         case ChecksumPolicy::ChecksumAll:
-            verifyChecksum( page_buffer, page );
-            break;
+   void CheckedFile::read( char *buf, size_t nRead, size_t /*bufSize*/ )
+   {
+      //??? what if read past logical end?, or physical end?
+      //??? need to keep track of logical length?
+      //??? check bufSize OK
 
-         default:
-         {
-            const auto checksumMod =
-               static_cast<unsigned int>( std::nearbyint( 100.0 / checkSumPolicy_ ) );
+      const uint64_t end = position( Logical ) + nRead;
+      const uint64_t logicalLength = length( Logical );
 
-            if ( !( page % checksumMod ) || ( nRead < physicalPageSize ) )
-            {
-               verifyChecksum( page_buffer, page );
-            }
-         }
-         break;
+      if ( end > logicalLength )
+      {
+         throw E57_EXCEPTION2( ErrorInternal, "fileName=" + fileName_ + " end=" + toString( end ) +
+                                                 " length=" + toString( logicalLength ) );
       }
 
-      memcpy( buf, page_buffer + pageOffset, n );
+      uint64_t page = 0;
+      size_t pageOffset = 0;
 
-      buf += n;
-      nRead -= n;
-      pageOffset = 0;
-      ++page;
+      getCurrentPageAndOffset( page, pageOffset );
 
-      n = std::min( nRead, logicalPageSize );
-   }
+      size_t n = std::min( nRead, logicalPageSize - pageOffset );
 
-   // When done, leave cursor just past end of last byte read
-   seek( end, Logical );
-}
+      // Allocate temp page buffer
+      std::vector<char> page_buffer_v( physicalPageSize );
+      char *page_buffer = page_buffer_v.data();
 
-void CheckedFile::write( const char *buf, size_t nWrite )
-{
-#ifdef E57_VERBOSE
-   // cout << "write nWrite=" << nWrite << " position()="<< position() << std::endl;
-   // //???
-#endif
-   if ( readOnly_ )
-   {
-      throw E57_EXCEPTION2( ErrorFileReadOnly, "fileName=" + fileName_ );
-   }
-
-   uint64_t end = position( Logical ) + nWrite;
-
-   uint64_t page = 0;
-   size_t pageOffset = 0;
-
-   getCurrentPageAndOffset( page, pageOffset );
-
-   size_t n = std::min( nWrite, logicalPageSize - pageOffset );
-
-   // Allocate temp page buffer
-   std::vector<char> page_buffer_v( physicalPageSize );
-   char *page_buffer = page_buffer_v.data();
-
-   while ( nWrite > 0 )
-   {
-      const uint64_t physicalLength = length( Physical );
-
-      if ( page * physicalPageSize < physicalLength )
+      while ( nRead > 0 )
       {
          readPhysicalPage( page_buffer, page );
+
+         switch ( checkSumPolicy_ )
+         {
+            case ChecksumPolicy::ChecksumNone:
+               break;
+
+            case ChecksumPolicy::ChecksumAll:
+               verifyChecksum( page_buffer, page );
+               break;
+
+            default:
+            {
+               const auto checksumMod =
+                  static_cast<unsigned int>( std::nearbyint( 100.0 / checkSumPolicy_ ) );
+
+               if ( !( page % checksumMod ) || ( nRead < physicalPageSize ) )
+               {
+                  verifyChecksum( page_buffer, page );
+               }
+            }
+            break;
+         }
+
+         memcpy( buf, page_buffer + pageOffset, n );
+
+         buf += n;
+         nRead -= n;
+         pageOffset = 0;
+         ++page;
+
+         n = std::min( nRead, logicalPageSize );
       }
 
-#ifdef E57_VERBOSE
-      // cout << "  page_buffer[0] read: '" << page_buffer[0] << "'" << std::endl;
-      // cout << "copy " << n << "bytes to page=" << page << " pageOffset=" <<
-      // pageOffset << " buf='"; //??? for (size_t i=0; i < n; i++) cout <<
-      // buf[i]; cout << "'" << std::endl;
-#endif
-      memcpy( page_buffer + pageOffset, buf, n );
-      writePhysicalPage( page_buffer, page );
-#ifdef E57_VERBOSE
-      // cout << "  page_buffer[0] after write: '" << page_buffer[0] << "'" <<
-      // std::endl; //???
-#endif
-      buf += n;
-      nWrite -= n;
-      pageOffset = 0;
-      page++;
-      n = std::min( nWrite, logicalPageSize );
+      // When done, leave cursor just past end of last byte read
+      seek( end, Logical );
    }
 
-   if ( end > logicalLength_ )
+   void CheckedFile::write( const char *buf, size_t nWrite )
    {
-      logicalLength_ = end;
-   }
-
-   // When done, leave cursor just past end of buf
-   seek( end, Logical );
-}
-
-CheckedFile &CheckedFile::operator<<( const ustring &s )
-{
-   write( s.c_str(), s.length() ); //??? should be times size of uchar?
-   return ( *this );
-}
-
-CheckedFile &CheckedFile::operator<<( int64_t i )
-{
-   std::stringstream ss;
-   ss << i;
-   return ( *this << ss.str() );
-}
-
-CheckedFile &CheckedFile::operator<<( uint64_t i )
-{
-   std::stringstream ss;
-   ss << i;
-   return ( *this << ss.str() );
-}
-
-CheckedFile &CheckedFile::operator<<( float f )
-{
-   //??? is 7 digits right number?
-   return writeFloatingPoint( f, 7 );
-}
-
-CheckedFile &CheckedFile::operator<<( double d )
-{
-   //??? is 17 digits right number?
-   return writeFloatingPoint( d, 17 );
-}
-
-template <std::floating_point FTYPE>
-CheckedFile &CheckedFile::writeFloatingPoint( FTYPE value, int precision )
-{
 #ifdef E57_VERBOSE
-   std::cout << "CheckedFile::writeFloatingPoint, value=" << value << " precision=" << precision
-             << std::endl;
+      // cout << "write nWrite=" << nWrite << " position()="<< position() << std::endl;
 #endif
-
-   return *this << floatingPointToStr( value, precision );
-}
-
-void CheckedFile::seek( uint64_t offset, OffsetMode omode )
-{
-   //??? check for seek beyond logicalLength_
-   const auto pos =
-      static_cast<int64_t>( omode == Physical ? offset : logicalToPhysical( offset ) );
-
-#ifdef E57_VERBOSE
-   // cout << "seek offset=" << offset << " omode=" << omode << " pos=" << pos
-   // << std::endl; //???
-#endif
-   lseek64( pos, SEEK_SET );
-}
-
-uint64_t CheckedFile::lseek64( int64_t offset, int whence )
-{
-   if ( ( fd_ < 0 ) && ( bufView_ != nullptr ) )
-   {
-      const auto uoffset = static_cast<uint64_t>( offset );
-
-      if ( bufView_->seek( uoffset, whence ) )
+      if ( readOnly_ )
       {
-         return bufView_->pos();
+         throw E57_EXCEPTION2( ErrorFileReadOnly, "fileName=" + fileName_ );
       }
 
-      throw E57_EXCEPTION2( ErrorSeekFailed, "fileName=" + fileName_ +
-                                                " offset=" + toString( offset ) +
-                                                " whence=" + toString( whence ) );
+      uint64_t end = position( Logical ) + nWrite;
+
+      uint64_t page = 0;
+      size_t pageOffset = 0;
+
+      getCurrentPageAndOffset( page, pageOffset );
+
+      size_t n = std::min( nWrite, logicalPageSize - pageOffset );
+
+      // Allocate temp page buffer
+      std::vector<char> page_buffer_v( physicalPageSize );
+      char *page_buffer = page_buffer_v.data();
+
+      while ( nWrite > 0 )
+      {
+         const uint64_t physicalLength = length( Physical );
+
+         if ( page * physicalPageSize < physicalLength )
+         {
+            readPhysicalPage( page_buffer, page );
+         }
+
+#ifdef E57_VERBOSE
+         // cout << "  page_buffer[0] read: '" << page_buffer[0] << "'" << std::endl;
+         // cout << "copy " << n << "bytes to page=" << page << " pageOffset=" <<
+         // pageOffset << " buf='"; //??? for (size_t i=0; i < n; i++) cout <<
+         // buf[i]; cout << "'" << std::endl;
+#endif
+         memcpy( page_buffer + pageOffset, buf, n );
+         writePhysicalPage( page_buffer, page );
+#ifdef E57_VERBOSE
+         // cout << "  page_buffer[0] after write: '" << page_buffer[0] << "'" <<
+         // std::endl;
+#endif
+         buf += n;
+         nWrite -= n;
+         pageOffset = 0;
+         page++;
+         n = std::min( nWrite, logicalPageSize );
+      }
+
+      if ( end > logicalLength_ )
+      {
+         logicalLength_ = end;
+      }
+
+      // When done, leave cursor just past end of buf
+      seek( end, Logical );
    }
+
+   CheckedFile &CheckedFile::operator<<( const ustring &s )
+   {
+      write( s.c_str(), s.length() ); //??? should be times size of uchar?
+      return ( *this );
+   }
+
+   CheckedFile &CheckedFile::operator<<( int64_t i )
+   {
+      std::stringstream ss;
+      ss << i;
+      return ( *this << ss.str() );
+   }
+
+   CheckedFile &CheckedFile::operator<<( uint64_t i )
+   {
+      std::stringstream ss;
+      ss << i;
+      return ( *this << ss.str() );
+   }
+
+   CheckedFile &CheckedFile::operator<<( float f )
+   {
+      //??? is 7 digits right number?
+      return writeFloatingPoint( f, 7 );
+   }
+
+   CheckedFile &CheckedFile::operator<<( double d )
+   {
+      //??? is 17 digits right number?
+      return writeFloatingPoint( d, 17 );
+   }
+
+   template <std::floating_point FTYPE>
+   CheckedFile &CheckedFile::writeFloatingPoint( FTYPE value, int precision )
+   {
+#ifdef E57_VERBOSE
+      std::cout << "CheckedFile::writeFloatingPoint, value=" << value << " precision=" << precision
+                << std::endl;
+#endif
+
+      return *this << floatingPointToStr( value, precision );
+   }
+
+   void CheckedFile::seek( uint64_t offset, OffsetMode omode )
+   {
+      //??? check for seek beyond logicalLength_
+      const auto pos =
+         static_cast<int64_t>( omode == Physical ? offset : logicalToPhysical( offset ) );
+
+#ifdef E57_VERBOSE
+      // cout << "seek offset=" << offset << " omode=" << omode << " pos=" << pos
+      // << std::endl;
+#endif
+      lseek64( pos, SEEK_SET );
+   }
+
+   uint64_t CheckedFile::lseek64( int64_t offset, int whence )
+   {
+      if ( ( fd_ < 0 ) && ( bufView_ != nullptr ) )
+      {
+         const auto uoffset = static_cast<uint64_t>( offset );
+
+         if ( bufView_->seek( uoffset, whence ) )
+         {
+            return bufView_->pos();
+         }
+
+         throw E57_EXCEPTION2( ErrorSeekFailed, "fileName=" + fileName_ +
+                                                   " offset=" + toString( offset ) +
+                                                   " whence=" + toString( whence ) );
+      }
 
 #if defined( _WIN32 )
-   __int64 result = _lseeki64( fd_, offset, whence );
+      __int64 result = _lseeki64( fd_, offset, whence );
 #elif defined( __linux__ ) || defined( __EMSCRIPTEN__ )
-   int64_t result = ::lseek64( fd_, offset, whence );
+      int64_t result = ::lseek64( fd_, offset, whence );
 #elif defined( __APPLE__ ) || defined( __BSD )
-   int64_t result = ::lseek( fd_, offset, whence );
+      int64_t result = ::lseek( fd_, offset, whence );
 #else
 #error "no supported OS platform defined"
 #endif
 
-   if ( result < 0 )
-   {
-      throw E57_EXCEPTION2( ErrorSeekFailed,
-                            "fileName=" + fileName_ + " offset=" + toString( offset ) +
-                               " whence=" + toString( whence ) + " result=" + toString( result ) );
+      if ( result < 0 )
+      {
+         throw E57_EXCEPTION2(
+            ErrorSeekFailed, "fileName=" + fileName_ + " offset=" + toString( offset ) +
+                                " whence=" + toString( whence ) + " result=" + toString( result ) );
+      }
+
+      return static_cast<uint64_t>( result );
    }
 
-   return static_cast<uint64_t>( result );
-}
-
-uint64_t CheckedFile::position( OffsetMode omode )
-{
-   // Get current file cursor position
-   const uint64_t pos = lseek64( 0LL, SEEK_CUR );
-
-   if ( omode == Physical )
+   uint64_t CheckedFile::position( OffsetMode omode )
    {
-      return pos;
+      // Get current file cursor position
+      const uint64_t pos = lseek64( 0LL, SEEK_CUR );
+
+      if ( omode == Physical )
+      {
+         return pos;
+      }
+
+      return physicalToLogical( pos );
    }
 
-   return physicalToLogical( pos );
-}
-
-uint64_t CheckedFile::length( OffsetMode omode )
-{
-   if ( omode == Physical )
+   uint64_t CheckedFile::length( OffsetMode omode )
    {
+      if ( omode == Physical )
+      {
+         if ( readOnly_ )
+         {
+            return physicalLength_;
+         }
+
+         // Current file position
+         uint64_t original_pos = lseek64( 0LL, SEEK_CUR );
+
+         // End file position
+         uint64_t end_pos = lseek64( 0LL, SEEK_END );
+
+         // Restore original position
+         lseek64( original_pos, SEEK_SET );
+
+         return end_pos;
+      }
+
+      return logicalLength_;
+   }
+
+   void CheckedFile::extend( uint64_t newLength, OffsetMode omode )
+   {
+#ifdef E57_VERBOSE
+      // cout << "extend newLength=" << newLength << " omode="<< omode << std::endl;
+#endif
       if ( readOnly_ )
       {
-         return physicalLength_;
+         throw E57_EXCEPTION2( ErrorFileReadOnly, "fileName=" + fileName_ );
       }
 
-      // Current file position
-      uint64_t original_pos = lseek64( 0LL, SEEK_CUR );
+      uint64_t newLogicalLength = 0;
 
-      // End file position
-      uint64_t end_pos = lseek64( 0LL, SEEK_END );
-
-      // Restore original position
-      lseek64( original_pos, SEEK_SET );
-
-      return end_pos;
-   }
-
-   return logicalLength_;
-}
-
-void CheckedFile::extend( uint64_t newLength, OffsetMode omode )
-{
-#ifdef E57_VERBOSE
-   // cout << "extend newLength=" << newLength << " omode="<< omode << std::endl;
-   // //???
-#endif
-   if ( readOnly_ )
-   {
-      throw E57_EXCEPTION2( ErrorFileReadOnly, "fileName=" + fileName_ );
-   }
-
-   uint64_t newLogicalLength = 0;
-
-   if ( omode == Physical )
-   {
-      newLogicalLength = physicalToLogical( newLength );
-   }
-   else
-   {
-      newLogicalLength = newLength;
-   }
-
-   uint64_t currentLogicalLength = length( Logical );
-
-   // Make sure we are trying to make file longer
-   if ( newLogicalLength < currentLogicalLength )
-   {
-      throw E57_EXCEPTION2( ErrorInternal,
-                            "fileName=" + fileName_ + " newLength=" + toString( newLogicalLength ) +
-                               " currentLength=" + toString( currentLogicalLength ) );
-   }
-
-   // Calc how may zero bytes we have to add to end
-   uint64_t nWrite = newLogicalLength - currentLogicalLength;
-
-   // Seek to current end of file
-   seek( currentLogicalLength, Logical );
-
-   uint64_t page = 0;
-   size_t pageOffset = 0;
-
-   getCurrentPageAndOffset( page, pageOffset );
-
-   // Calc first write size (may be partial page)
-   // Watch out for different int sizes here.
-   size_t n = 0;
-
-   if ( nWrite < logicalPageSize - pageOffset )
-   {
-      n = static_cast<size_t>( nWrite );
-   }
-   else
-   {
-      n = logicalPageSize - pageOffset;
-   }
-
-   // Allocate temp page buffer
-   std::vector<char> page_buffer_v( physicalPageSize );
-   char *page_buffer = page_buffer_v.data();
-
-   while ( nWrite > 0 )
-   {
-      const uint64_t physicalLength = length( Physical );
-
-      if ( page * physicalPageSize < physicalLength )
+      if ( omode == Physical )
       {
-         readPhysicalPage( page_buffer, page );
+         newLogicalLength = physicalToLogical( newLength );
+      }
+      else
+      {
+         newLogicalLength = newLength;
       }
 
-#ifdef E57_VERBOSE
-      // cout << "extend " << n << "bytes on page=" << page << " pageOffset=" <<
-      // pageOffset << std::endl;
-      // //???
-#endif
-      memset( page_buffer + pageOffset, 0, n );
-      writePhysicalPage( page_buffer, page );
+      uint64_t currentLogicalLength = length( Logical );
 
-      nWrite -= n;
-      pageOffset = 0;
-      ++page;
+      // Make sure we are trying to make file longer
+      if ( newLogicalLength < currentLogicalLength )
+      {
+         throw E57_EXCEPTION2(
+            ErrorInternal, "fileName=" + fileName_ + " newLength=" + toString( newLogicalLength ) +
+                              " currentLength=" + toString( currentLogicalLength ) );
+      }
 
-      if ( nWrite < logicalPageSize )
+      // Calc how may zero bytes we have to add to end
+      uint64_t nWrite = newLogicalLength - currentLogicalLength;
+
+      // Seek to current end of file
+      seek( currentLogicalLength, Logical );
+
+      uint64_t page = 0;
+      size_t pageOffset = 0;
+
+      getCurrentPageAndOffset( page, pageOffset );
+
+      // Calc first write size (may be partial page)
+      // Watch out for different int sizes here.
+      size_t n = 0;
+
+      if ( nWrite < logicalPageSize - pageOffset )
       {
          n = static_cast<size_t>( nWrite );
       }
       else
       {
-         n = logicalPageSize;
+         n = logicalPageSize - pageOffset;
       }
+
+      // Allocate temp page buffer
+      std::vector<char> page_buffer_v( physicalPageSize );
+      char *page_buffer = page_buffer_v.data();
+
+      while ( nWrite > 0 )
+      {
+         const uint64_t physicalLength = length( Physical );
+
+         if ( page * physicalPageSize < physicalLength )
+         {
+            readPhysicalPage( page_buffer, page );
+         }
+
+#ifdef E57_VERBOSE
+         // cout << "extend " << n << "bytes on page=" << page << " pageOffset=" <<
+         // pageOffset << std::endl;
+#endif
+         memset( page_buffer + pageOffset, 0, n );
+         writePhysicalPage( page_buffer, page );
+
+         nWrite -= n;
+         pageOffset = 0;
+         ++page;
+
+         if ( nWrite < logicalPageSize )
+         {
+            n = static_cast<size_t>( nWrite );
+         }
+         else
+         {
+            n = logicalPageSize;
+         }
+      }
+
+      //??? what if loop above throws, logicalLength_ may be wrong
+      logicalLength_ = newLogicalLength;
+
+      // When done, leave cursor at end of file
+      seek( newLogicalLength, Logical );
    }
 
-   //??? what if loop above throws, logicalLength_ may be wrong
-   logicalLength_ = newLogicalLength;
-
-   // When done, leave cursor at end of file
-   seek( newLogicalLength, Logical );
-}
-
-void CheckedFile::close()
-{
-   if ( fd_ >= 0 )
+   void CheckedFile::close()
    {
+      if ( fd_ >= 0 )
+      {
 #if defined( _MSC_VER )
-      int result = ::_close( fd_ );
+         int result = ::_close( fd_ );
 #elif defined( __GNUC__ )
-      int result = ::close( fd_ );
+         int result = ::close( fd_ );
 #else
 #error "no supported compiler defined"
 #endif
+         if ( result < 0 )
+         {
+            throw E57_EXCEPTION2( ErrorCloseFailed,
+                                  "fileName=" + fileName_ + " result=" + toString( result ) );
+         }
+
+         fd_ = -1;
+      }
+
+      if ( bufView_ != nullptr )
+      {
+         delete bufView_;
+         bufView_ = nullptr;
+
+         // WARNING: do NOT delete buffer of bufView_ because
+         // pointer is handled by user !!
+      }
+   }
+
+   void CheckedFile::unlink()
+   {
+      close();
+
+      // Try to remove the file, don't report a failure
+      int result = std::remove( fileName_.c_str() ); //??? unicode support here
+#ifdef E57_VERBOSE
       if ( result < 0 )
       {
-         throw E57_EXCEPTION2( ErrorCloseFailed,
-                               "fileName=" + fileName_ + " result=" + toString( result ) );
+         std::cout << "std::remove() failed, result=" << result << std::endl;
       }
-
-      fd_ = -1;
-   }
-
-   if ( bufView_ != nullptr )
-   {
-      delete bufView_;
-      bufView_ = nullptr;
-
-      // WARNING: do NOT delete buffer of bufView_ because
-      // pointer is handled by user !!
-   }
-}
-
-void CheckedFile::unlink()
-{
-   close();
-
-   // Try to remove the file, don't report a failure
-   int result = std::remove( fileName_.c_str() ); //??? unicode support here
-#ifdef E57_VERBOSE
-   if ( result < 0 )
-   {
-      std::cout << "std::remove() failed, result=" << result << std::endl;
-   }
 #else
-   E57_UNUSED( result );
+      E57_UNUSED( result );
 #endif
-}
-
-void CheckedFile::verifyChecksum( char *page_buffer, uint64_t page )
-{
-   const uint32_t check_sum = checksum( page_buffer, logicalPageSize );
-   const uint32_t check_sum_in_page =
-      *reinterpret_cast<uint32_t *>( &page_buffer[logicalPageSize] );
-
-   if ( check_sum_in_page != check_sum )
-   {
-      const uint64_t physicalLength = length( Physical );
-
-      throw E57_EXCEPTION2( ErrorBadChecksum,
-                            "fileName=" + fileName_ + " computedChecksum=" + toString( check_sum ) +
-                               " storedChecksum=" + toString( check_sum_in_page ) + " page=" +
-                               toString( page ) + " length=" + toString( physicalLength ) );
    }
-}
 
-void CheckedFile::getCurrentPageAndOffset( uint64_t &page, size_t &pageOffset, OffsetMode omode )
-{
-   const uint64_t pos = position( omode );
-
-   if ( omode == Physical )
+   void CheckedFile::verifyChecksum( char *page_buffer, uint64_t page )
    {
-      page = pos >> physicalPageSizeLog2;
-      pageOffset = static_cast<size_t>( pos & physicalPageSizeMask );
-   }
-   else
-   {
-      page = pos / logicalPageSize;
-      pageOffset = static_cast<size_t>( pos - page * logicalPageSize );
-   }
-}
+      const uint32_t check_sum = checksum( page_buffer, logicalPageSize );
+      const uint32_t check_sum_in_page =
+         *reinterpret_cast<uint32_t *>( &page_buffer[logicalPageSize] );
 
-void CheckedFile::readPhysicalPagesFromFile( char *page_buffer, uint64_t page, uint64_t pageCount )
-{
+      if ( check_sum_in_page != check_sum )
+      {
+         const uint64_t physicalLength = length( Physical );
+
+         throw E57_EXCEPTION2(
+            ErrorBadChecksum,
+            "fileName=" + fileName_ + " computedChecksum=" + toString( check_sum ) +
+               " storedChecksum=" + toString( check_sum_in_page ) + " page=" + toString( page ) +
+               " length=" + toString( physicalLength ) );
+      }
+   }
+
+   void CheckedFile::getCurrentPageAndOffset( uint64_t &page, size_t &pageOffset, OffsetMode omode )
+   {
+      const uint64_t pos = position( omode );
+
+      if ( omode == Physical )
+      {
+         page = pos >> physicalPageSizeLog2;
+         pageOffset = static_cast<size_t>( pos & physicalPageSizeMask );
+      }
+      else
+      {
+         page = pos / logicalPageSize;
+         pageOffset = static_cast<size_t>( pos - page * logicalPageSize );
+      }
+   }
+
+   void CheckedFile::readPhysicalPagesFromFile( char *page_buffer, uint64_t page,
+                                                uint64_t pageCount )
+   {
 #ifdef E57_CHECK_FILE_DEBUG
-   assert( ( bufView_ == nullptr ) && ( fd >= 0 ) );
+      assert( ( bufView_ == nullptr ) && ( fd >= 0 ) );
 #endif
 
-   unsigned int bytes = static_cast<unsigned int>( pageCount * physicalPageSize );
+      unsigned int bytes = static_cast<unsigned int>( pageCount * physicalPageSize );
 
-   // Seek to start of physical page
-   seek( page * physicalPageSize, Physical );
-
-#if defined( _MSC_VER )
-   int result = ::_read( fd_, page_buffer, bytes );
-#elif defined( __GNUC__ )
-   ssize_t result = ::read( fd_, page_buffer, bytes );
-#else
-#error "no supported compiler defined"
-#endif
-
-   if ( result < 0 || static_cast<size_t>( result ) != bytes )
-   {
-      throw E57_EXCEPTION2( ErrorReadFailed,
-                            "fileName=" + fileName_ + " result=" + toString( result ) );
-   }
-}
-
-void CheckedFile::readPhysicalPage( char *page_buffer, uint64_t page )
-{
-#ifdef E57_VERBOSE
-   // cout << "readPhysicalPage, page:" << page << std::endl;
-#endif
-
-#ifdef E57_CHECK_FILE_DEBUG
-   const uint64_t physicalLength = length( Physical );
-
-   assert( page * physicalPageSize < physicalLength );
-#endif
-
-   if ( ( fd_ < 0 ) && ( bufView_ != nullptr ) )
-   {
       // Seek to start of physical page
       seek( page * physicalPageSize, Physical );
-      bufView_->read( page_buffer, physicalPageSize );
-      return;
-   }
-
-   if ( readOnly_ )
-   {
-      bool hit = page >= cacheFirstPage_ && page < cacheFirstPage_ + cachePageCount_;
-      if ( !hit )
-      {
-         uint64_t maxPage = physicalLength_ / physicalPageSize;
-         cacheFirstPage_ = page;
-         cachePageCount_ = page < maxPage
-                              ? std::min( cacheMaxPageCount, static_cast<size_t>( maxPage - page ) )
-                              : 1;
-
-         readPhysicalPagesFromFile( cache_.data(), cacheFirstPage_, cachePageCount_ );
-      }
-      memcpy( page_buffer, cache_.data() + ( page - cacheFirstPage_ ) * physicalPageSize,
-              physicalPageSize );
-      return;
-   }
-
-   readPhysicalPagesFromFile( page_buffer, page, 1 );
-}
-
-void CheckedFile::writePhysicalPage( char *page_buffer, uint64_t page )
-{
-#ifdef E57_VERBOSE
-   // cout << "writePhysicalPage, page:" << page << std::endl;
-#endif
-
-   // Append checksum
-   uint32_t check_sum = checksum( page_buffer, logicalPageSize );
-   *reinterpret_cast<uint32_t *>( &page_buffer[logicalPageSize] ) =
-      check_sum; //??? little endian dependency
-
-   // Seek to start of physical page
-   seek( page * physicalPageSize, Physical );
 
 #if defined( _MSC_VER )
-   int result = ::_write( fd_, page_buffer, physicalPageSize );
+      int result = ::_read( fd_, page_buffer, bytes );
 #elif defined( __GNUC__ )
-   ssize_t result = ::write( fd_, page_buffer, physicalPageSize );
+      ssize_t result = ::read( fd_, page_buffer, bytes );
 #else
 #error "no supported compiler defined"
 #endif
 
-   if ( result < 0 )
+      if ( result < 0 || static_cast<size_t>( result ) != bytes )
+      {
+         throw E57_EXCEPTION2( ErrorReadFailed,
+                               "fileName=" + fileName_ + " result=" + toString( result ) );
+      }
+   }
+
+   void CheckedFile::readPhysicalPage( char *page_buffer, uint64_t page )
    {
-      throw E57_EXCEPTION2( ErrorWriteFailed,
-                            "fileName=" + fileName_ + " result=" + toString( result ) );
+#ifdef E57_VERBOSE
+      // cout << "readPhysicalPage, page:" << page << std::endl;
+#endif
+
+#ifdef E57_CHECK_FILE_DEBUG
+      const uint64_t physicalLength = length( Physical );
+
+      assert( page * physicalPageSize < physicalLength );
+#endif
+
+      if ( ( fd_ < 0 ) && ( bufView_ != nullptr ) )
+      {
+         // Seek to start of physical page
+         seek( page * physicalPageSize, Physical );
+         bufView_->read( page_buffer, physicalPageSize );
+         return;
+      }
+
+      if ( readOnly_ )
+      {
+         bool hit = page >= cacheFirstPage_ && page < cacheFirstPage_ + cachePageCount_;
+         if ( !hit )
+         {
+            uint64_t maxPage = physicalLength_ / physicalPageSize;
+            cacheFirstPage_ = page;
+            cachePageCount_ =
+               page < maxPage ? std::min( cacheMaxPageCount, static_cast<size_t>( maxPage - page ) )
+                              : 1;
+
+            readPhysicalPagesFromFile( cache_.data(), cacheFirstPage_, cachePageCount_ );
+         }
+         memcpy( page_buffer, cache_.data() + ( page - cacheFirstPage_ ) * physicalPageSize,
+                 physicalPageSize );
+         return;
+      }
+
+      readPhysicalPagesFromFile( page_buffer, page, 1 );
+   }
+
+   void CheckedFile::writePhysicalPage( char *page_buffer, uint64_t page )
+   {
+#ifdef E57_VERBOSE
+      // cout << "writePhysicalPage, page:" << page << std::endl;
+#endif
+
+      // Append checksum
+      uint32_t check_sum = checksum( page_buffer, logicalPageSize );
+      *reinterpret_cast<uint32_t *>( &page_buffer[logicalPageSize] ) =
+         check_sum; //??? little endian dependency
+
+      // Seek to start of physical page
+      seek( page * physicalPageSize, Physical );
+
+#if defined( _MSC_VER )
+      int result = ::_write( fd_, page_buffer, physicalPageSize );
+#elif defined( __GNUC__ )
+      ssize_t result = ::write( fd_, page_buffer, physicalPageSize );
+#else
+#error "no supported compiler defined"
+#endif
+
+      if ( result < 0 )
+      {
+         throw E57_EXCEPTION2( ErrorWriteFailed,
+                               "fileName=" + fileName_ + " result=" + toString( result ) );
+      }
    }
 }

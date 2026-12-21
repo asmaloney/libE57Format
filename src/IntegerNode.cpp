@@ -32,336 +32,325 @@
 #include "IntegerNodeImpl.h"
 #include "StringFunctions.h"
 
-using namespace e57;
-
-// Put this function first so we can reference the code in doxygen using @skip
-/*!
-@brief Check whether IntegerNode class invariant is true
-
-@param [in] doRecurse If true, also check invariants of all children or sub-objects recursively.
-@param [in] doUpcast If true, also check invariants of the generic Node class.
-
-@details
-This function checks at least the assertions in the documented class invariant description (see
-class reference page for this object). Other internal invariants that are implementation-dependent
-may also be checked. If any invariant clause is violated, an ::ErrorInvarianceViolation E57Exception
-is thrown.
-
-Checking the invariant recursively may be expensive if the tree is large, so should be used
-judiciously, in debug versions of the application.
-
-@post No visible state is modified.
-
-@throw ::ErrorInvarianceViolation or any other E57 ErrorCode
-*/
-void IntegerNode::checkInvariant( bool doRecurse, bool doUpcast ) const
+namespace e57
 {
-   E57_UNUSED( doRecurse );
+   // Put this function first so we can reference the code in doxygen using @skip
+   /*!
+   @brief Check whether IntegerNode class invariant is true
 
-   // If destImageFile not open, can't test invariant (almost every call would throw)
-   if ( !destImageFile().isOpen() )
+   @param [in] doRecurse If true, also check invariants of all children or sub-objects recursively.
+   @param [in] doUpcast If true, also check invariants of the generic Node class.
+
+   @details
+   This function checks at least the assertions in the documented class invariant description (see
+   class reference page for this object). Other internal invariants that are
+   implementation-dependent may also be checked. If any invariant clause is violated, an
+   ::ErrorInvarianceViolation E57Exception is thrown.
+
+   Checking the invariant recursively may be expensive if the tree is large, so should be used
+   judiciously, in debug versions of the application.
+
+   @post No visible state is modified.
+
+   @throw ::ErrorInvarianceViolation or any other E57 ErrorCode
+   */
+   void IntegerNode::checkInvariant( bool doRecurse, bool doUpcast ) const
    {
-      return;
+      E57_UNUSED( doRecurse );
+
+      // If destImageFile not open, can't test invariant (almost every call would throw)
+      if ( !destImageFile().isOpen() )
+      {
+         return;
+      }
+
+      // If requested, call Node::checkInvariant
+      if ( doUpcast )
+      {
+         static_cast<Node>( *this ).checkInvariant( false, false );
+      }
+
+      if ( value() < minimum() || value() > maximum() )
+      {
+         throw E57_EXCEPTION1( ErrorInvarianceViolation );
+      }
    }
 
-   // If requested, call Node::checkInvariant
-   if ( doUpcast )
+   /*!
+   @class e57::IntegerNode
+
+   @brief An E57 element encoding an integer value.
+
+   @details
+   An IntegerNode is a terminal node (i.e. having no children) that holds an integer value, and
+   minimum/maximum bounds. Once the IntegerNode value and attributes are set at creation, they may
+   not be modified.
+
+   The minimum attribute may be a number in the interval [-2^63, 2^63).
+   The maximum attribute may be a number in the interval [minimum, 2^63).
+   The value may be a number in the interval [minimum, maximum].
+
+   See Node class discussion for discussion of the common functions that StructureNode supports.
+
+   @section IntegerNode_invariant Class Invariant
+   A class invariant is a list of statements about an object that are always true before and after
+   any operation on the object. An invariant is useful for testing correct operation of an
+   implementation. Statements in an invariant can involve only externally visible state, or can
+   refer to internal implementation-specific state that is not visible to the API user. The
+   following C++ code checks externally visible state for consistency and throws an exception if the
+   invariant is violated:
+
+   @dontinclude IntegerNode.cpp
+   @skip void IntegerNode::checkInvariant
+   @until ^}
+
+   @see Node, CompressedVector
+   */
+
+   /*!
+   @brief Create an E57 element for storing a integer value.
+
+   @param [in] destImageFile The ImageFile where the new node will eventually be stored.
+   @param [in] value The integer value of the element.
+   @param [in] minimum The smallest value that the element may take.
+   @param [in] maximum The largest value that the element may take.
+
+   @details
+   An IntegerNode stores an integer value, and a lower and upper bound.
+   The IntegerNode class corresponds to the ASTM E57 standard Integer element.
+   See the class discussion at bottom of IntegerNode page for more details.
+
+   The @a destImageFile indicates which ImageFile the IntegerNode will eventually be attached to. A
+   node is attached to an ImageFile by adding it underneath the predefined root of the ImageFile
+   (gotten from ImageFile::root). It is not an error to fail to attach the IntegerNode to the @a
+   destImageFile. It is an error to attempt to attach the IntegerNode to a different ImageFile.
+
+   @warning It is an error to give an @a value outside the @a minimum / @a maximum bounds, even if
+   the IntegerNode is destined to be used in a CompressedVectorNode prototype (where the @a value
+   will be ignored). If the IntegerNode is to be used in a prototype, it is recommended to to use
+   the constructor which does not take a value parameter.
+
+   @pre The @a destImageFile must be open (i.e. destImageFile.isOpen() must be true).
+   @pre The @a destImageFile must have been opened in write mode (i.e. destImageFile.isWritable()
+   must be true).
+   @pre minimum <= value <= maximum
+
+   @throw ::ErrorBadAPIArgument (n/c)
+   @throw ::ErrorImageFileNotOpen (n/c)
+   @throw ::ErrorFileReadOnly (n/c)
+   @throw ::ErrorValueOutOfBounds (n/c)
+   @throw ::ErrorInternal All objects in undocumented state
+
+   @see IntegerNode::value, Node, CompressedVectorNode, CompressedVectorNode::prototype
+   */
+   IntegerNode::IntegerNode( const ImageFile &destImageFile, int64_t value, int64_t minimum,
+                             int64_t maximum ) :
+      impl_( new IntegerNodeImpl( destImageFile.impl(), value, minimum, maximum ) )
    {
-      static_cast<Node>( *this ).checkInvariant( false, false );
+      impl_->validateValue();
    }
 
-   if ( value() < minimum() || value() > maximum() )
+   /*!
+   @brief Create an E57 element for storing a integer element in a CompressedVectorNode prototype.
+
+   @param [in] ignoredSignatureBreaker Because the main constructor has all default arguments, we
+   need to change the signature of this one. This value is ignored.
+   @param [in] destImageFile The ImageFile where the new node will eventually be stored.
+   @param [in] minimum The smallest value that the element may take.
+   @param [in] maximum The largest value that the element may take.
+
+   @details
+   An IntegerNode stores an integer value, and a lower and upper bound. In the prototype node, the
+   value is left as the default value of 0. The IntegerNode class corresponds to the ASTM E57
+   standard Integer element. See the class discussion at bottom of IntegerNode page for more
+   details.
+
+   The @a destImageFile indicates which ImageFile the IntegerNode will eventually be attached to. A
+   node is attached to an ImageFile by adding it underneath the predefined root of the ImageFile
+   (gotten from ImageFile::root). It is not an error to fail to attach the IntegerNode to the @a
+   destImageFile. It is an error to attempt to attach the IntegerNode to a different ImageFile.
+
+   This version of the constructor is intended to be used when creating a CompressedVectorNode
+   prototype node. It differs from the other constructors in that it does not take a value
+   parameter, so it does not check bounds. This avoids an ::ErrorValueOutOfBounds exception when the
+   minimum value passed in is greater than 0.
+
+   @pre The @a destImageFile must be open (i.e. destImageFile.isOpen() must be true).
+   @pre The @a destImageFile must have been opened in write mode (i.e. destImageFile.isWritable()
+   must be true).
+
+   @throw ::ErrorBadAPIArgument (n/c)
+   @throw ::ErrorImageFileNotOpen (n/c)
+   @throw ::ErrorFileReadOnly (n/c)
+   @throw ::ErrorInternal All objects in undocumented state
+
+   @see Node, CompressedVectorNode, CompressedVectorNode::prototype
+   */
+   IntegerNode::IntegerNode( bool ignoredSignatureBreaker, const ImageFile &destImageFile,
+                             int64_t minimum, int64_t maximum ) :
+      impl_( new IntegerNodeImpl( destImageFile.impl(), 0, minimum, maximum ) )
    {
-      throw E57_EXCEPTION1( ErrorInvarianceViolation );
+      E57_UNUSED( ignoredSignatureBreaker );
    }
-}
 
-/*!
-@class e57::IntegerNode
+   /// @brief Is this a root node.
+   /// @copydetails Node::isRoot()
+   bool IntegerNode::isRoot() const
+   {
+      return impl_->isRoot();
+   }
 
-@brief An E57 element encoding an integer value.
+   /// @brief Return parent of node, or self if a root node.
+   /// @copydetails Node::parent()
+   Node IntegerNode::parent() const
+   {
+      return Node( impl_->parent() );
+   }
 
-@details
-An IntegerNode is a terminal node (i.e. having no children) that holds an integer value, and
-minimum/maximum bounds. Once the IntegerNode value and attributes are set at creation, they may not
-be modified.
+   /// @brief Get absolute pathname of node.
+   /// @copydetails Node::pathName()
+   ustring IntegerNode::pathName() const
+   {
+      return impl_->pathName();
+   }
 
-The minimum attribute may be a number in the interval [-2^63, 2^63).
-The maximum attribute may be a number in the interval [minimum, 2^63).
-The value may be a number in the interval [minimum, maximum].
+   /// @brief Get elementName string, that identifies the node in its parent.
+   /// @copydetails Node::elementName()
+   ustring IntegerNode::elementName() const
+   {
+      return impl_->elementName();
+   }
 
-See Node class discussion for discussion of the common functions that StructureNode supports.
+   /// @brief Get the ImageFile that was declared as the destination for the node when it was
+   /// created.
+   /// @copydetails Node::destImageFile()
+   ImageFile IntegerNode::destImageFile() const
+   {
+      return ImageFile( impl_->destImageFile() );
+   }
 
-@section IntegerNode_invariant Class Invariant
-A class invariant is a list of statements about an object that are always true before and after any
-operation on the object. An invariant is useful for testing correct operation of an implementation.
-Statements in an invariant can involve only externally visible state, or can refer to internal
-implementation-specific state that is not visible to the API user. The following C++ code checks
-externally visible state for consistency and throws an exception if the invariant is violated:
+   /// @brief Has node been attached into the tree of an ImageFile.
+   /// @copydetails Node::isAttached()
+   bool IntegerNode::isAttached() const
+   {
+      return impl_->isAttached();
+   }
 
-@dontinclude IntegerNode.cpp
-@skip void IntegerNode::checkInvariant
-@until ^}
+   /*!
+   @brief Get integer value stored.
 
-@see Node, CompressedVector
-*/
+   @pre The destination ImageFile must be open (i.e. destImageFile().isOpen()).
+   @post No visible state is modified.
 
-/*!
-@brief Create an E57 element for storing a integer value.
+   @return integer value stored.
 
-@param [in] destImageFile The ImageFile where the new node will eventually be stored.
-@param [in] value The integer value of the element.
-@param [in] minimum The smallest value that the element may take.
-@param [in] maximum The largest value that the element may take.
+   @throw ::ErrorImageFileNotOpen (n/c)
+   @throw ::ErrorInternal  All objects in undocumented state
 
-@details
-An IntegerNode stores an integer value, and a lower and upper bound.
-The IntegerNode class corresponds to the ASTM E57 standard Integer element.
-See the class discussion at bottom of IntegerNode page for more details.
+   @see IntegerNode::minimum, IntegerNode::maximum
+   */
+   int64_t IntegerNode::value() const
+   {
+      return impl_->value();
+   }
 
-The @a destImageFile indicates which ImageFile the IntegerNode will eventually be attached to. A
-node is attached to an ImageFile by adding it underneath the predefined root of the ImageFile
-(gotten from ImageFile::root). It is not an error to fail to attach the IntegerNode to the @a
-destImageFile. It is an error to attempt to attach the IntegerNode to a different ImageFile.
+   /*!
+   @brief Get the declared minimum that the value may take.
 
-@warning It is an error to give an @a value outside the @a minimum / @a maximum bounds, even if the
-IntegerNode is destined to be used in a CompressedVectorNode prototype (where the @a value will be
-ignored). If the IntegerNode is to be used in a prototype, it is recommended to to use the
-constructor which does not take a value parameter.
+   @pre The destination ImageFile must be open (i.e. destImageFile().isOpen()).
+   @post No visible state is modified.
 
-@pre The @a destImageFile must be open (i.e. destImageFile.isOpen() must be true).
-@pre The @a destImageFile must have been opened in write mode (i.e. destImageFile.isWritable() must
-be true).
-@pre minimum <= value <= maximum
+   @return The declared minimum that the value may take.
 
-@throw ::ErrorBadAPIArgument (n/c)
-@throw ::ErrorImageFileNotOpen (n/c)
-@throw ::ErrorFileReadOnly (n/c)
-@throw ::ErrorValueOutOfBounds (n/c)
-@throw ::ErrorInternal All objects in undocumented state
+   @throw ::ErrorImageFileNotOpen (n/c)
+   @throw ::ErrorInternal All objects in undocumented state
 
-@see IntegerNode::value, Node, CompressedVectorNode, CompressedVectorNode::prototype
-*/
-IntegerNode::IntegerNode( const ImageFile &destImageFile, int64_t value, int64_t minimum,
-                          int64_t maximum ) :
-   impl_( new IntegerNodeImpl( destImageFile.impl(), value, minimum, maximum ) )
-{
-   impl_->validateValue();
-}
+   @see IntegerNode::value
+   */
+   int64_t IntegerNode::minimum() const
+   {
+      return impl_->minimum();
+   }
 
-/*!
-@brief Create an E57 element for storing a integer element in a CompressedVectorNode prototype.
+   /*!
+   @brief Get the declared maximum that the value may take.
 
-@param [in] ignoredSignatureBreaker Because the main constructor has all default arguments, we need
-to change the signature of this one. This value is ignored.
-@param [in] destImageFile The ImageFile where the new node will eventually be stored.
-@param [in] minimum The smallest value that the element may take.
-@param [in] maximum The largest value that the element may take.
+   @pre The destination ImageFile must be open (i.e. destImageFile().isOpen()).
+   @post No visible state is modified.
 
-@details
-An IntegerNode stores an integer value, and a lower and upper bound. In the prototype node, the
-value is left as the default value of 0. The IntegerNode class corresponds to the ASTM E57 standard
-Integer element. See the class discussion at bottom of IntegerNode page for more details.
+   @return The declared maximum that the value may take.
 
-The @a destImageFile indicates which ImageFile the IntegerNode will eventually be attached to. A
-node is attached to an ImageFile by adding it underneath the predefined root of the ImageFile
-(gotten from ImageFile::root). It is not an error to fail to attach the IntegerNode to the @a
-destImageFile. It is an error to attempt to attach the IntegerNode to a different ImageFile.
+   @throw ::ErrorImageFileNotOpen (n/c)
+   @throw ::ErrorInternal All objects in undocumented state
 
-This version of the constructor is intended to be used when creating a CompressedVectorNode
-prototype node. It differs from the other constructors in that it does not take a value parameter,
-so it does not check bounds. This avoids an ::ErrorValueOutOfBounds exception when the minimum value
-passed in is greater than 0.
+   @see IntegerNode::value
+   */
+   int64_t IntegerNode::maximum() const
+   {
+      return impl_->maximum();
+   }
 
-@pre The @a destImageFile must be open (i.e. destImageFile.isOpen() must be true).
-@pre The @a destImageFile must have been opened in write mode (i.e. destImageFile.isWritable() must
-be true).
-
-@throw ::ErrorBadAPIArgument (n/c)
-@throw ::ErrorImageFileNotOpen (n/c)
-@throw ::ErrorFileReadOnly (n/c)
-@throw ::ErrorInternal All objects in undocumented state
-
-@see Node, CompressedVectorNode, CompressedVectorNode::prototype
-*/
-IntegerNode::IntegerNode( bool ignoredSignatureBreaker, const ImageFile &destImageFile,
-                          int64_t minimum, int64_t maximum ) :
-   impl_( new IntegerNodeImpl( destImageFile.impl(), 0, minimum, maximum ) )
-{
-   E57_UNUSED( ignoredSignatureBreaker );
-}
-
-/*!
-@brief Is this a root node.
-@copydetails Node::isRoot()
-*/
-bool IntegerNode::isRoot() const
-{
-   return impl_->isRoot();
-}
-
-/*!
-@brief Return parent of node, or self if a root node.
-@copydetails Node::parent()
-*/
-Node IntegerNode::parent() const
-{
-   return Node( impl_->parent() );
-}
-
-/*!
-@brief Get absolute pathname of node.
-@copydetails Node::pathName()
-*/
-ustring IntegerNode::pathName() const
-{
-   return impl_->pathName();
-}
-
-/*!
-@brief Get elementName string, that identifies the node in its parent.
-@copydetails Node::elementName()
-*/
-ustring IntegerNode::elementName() const
-{
-   return impl_->elementName();
-}
-
-/*!
-@brief Get the ImageFile that was declared as the destination for the node when it was created.
-@copydetails Node::destImageFile()
-*/
-ImageFile IntegerNode::destImageFile() const
-{
-   return ImageFile( impl_->destImageFile() );
-}
-
-/*!
-@brief Has node been attached into the tree of an ImageFile.
-@copydetails Node::isAttached()
-*/
-bool IntegerNode::isAttached() const
-{
-   return impl_->isAttached();
-}
-
-/*!
-@brief Get integer value stored.
-
-@pre The destination ImageFile must be open (i.e. destImageFile().isOpen()).
-@post No visible state is modified.
-
-@return integer value stored.
-
-@throw ::ErrorImageFileNotOpen (n/c)
-@throw ::ErrorInternal  All objects in undocumented state
-
-@see IntegerNode::minimum, IntegerNode::maximum
-*/
-int64_t IntegerNode::value() const
-{
-   return impl_->value();
-}
-
-/*!
-@brief Get the declared minimum that the value may take.
-
-@pre The destination ImageFile must be open (i.e. destImageFile().isOpen()).
-@post No visible state is modified.
-
-@return The declared minimum that the value may take.
-
-@throw ::ErrorImageFileNotOpen (n/c)
-@throw ::ErrorInternal All objects in undocumented state
-
-@see IntegerNode::value
-*/
-int64_t IntegerNode::minimum() const
-{
-   return impl_->minimum();
-}
-
-/*!
-@brief Get the declared maximum that the value may take.
-
-@pre The destination ImageFile must be open (i.e. destImageFile().isOpen()).
-@post No visible state is modified.
-
-@return The declared maximum that the value may take.
-
-@throw ::ErrorImageFileNotOpen (n/c)
-@throw ::ErrorInternal All objects in undocumented state
-
-@see IntegerNode::value
-*/
-int64_t IntegerNode::maximum() const
-{
-   return impl_->maximum();
-}
-
-/*!
-@brief Diagnostic function to print internal state of object to output stream in an indented format.
-@copydetails Node::dump()
-*/
+   /// @brief Diagnostic function to print internal state of object to output stream in an indented
+   /// format.
+   /// @copydetails Node::dump()
+   void IntegerNode::dump( int indent, std::ostream &os ) const
+   {
 #ifdef E57_ENABLE_DIAGNOSTIC_OUTPUT
-void IntegerNode::dump( int indent, std::ostream &os ) const
-{
-   impl_->dump( indent, os );
-}
+      impl_->dump( indent, os );
 #else
-void IntegerNode::dump( int indent, std::ostream &os ) const
-{
-   E57_UNUSED( indent );
-   E57_UNUSED( os );
-}
+      E57_UNUSED( indent );
+      E57_UNUSED( os );
 #endif
-
-/*!
-@brief Upcast a IntegerNode handle to a generic Node handle.
-
-@details
-An upcast is always safe, and the compiler can automatically insert it for initializations of Node
-variables and Node function arguments.
-
-@return A smart Node handle referencing the underlying object.
-
-@throw No E57Exceptions.
-
-@see explanation in Node, Node::type(), IntegerNode(const Node&)
-*/
-IntegerNode::operator Node() const
-{
-   // Upcast from shared_ptr<IntegerNodeImpl> to SharedNodeImplPtr and construct a Node object
-   return Node( impl_ );
-}
-
-/*!
-@brief Downcast a generic Node handle to a IntegerNode handle.
-
-@param [in] n The generic handle to downcast.
-
-@details
-The handle @a n must be for an underlying IntegerNode, otherwise an exception is thrown. In designs
-that need to avoid the exception, use Node::type() to determine the actual type of the @a n before
-downcasting. This function must be explicitly called (c++ compiler cannot insert it automatically).
-
-@throw ::ErrorBadNodeDowncast (n/c)
-
-@see Node::type(), IntegerNode::operator Node()
-*/
-IntegerNode::IntegerNode( const Node &n )
-{
-   if ( n.type() != TypeInteger )
-   {
-      throw E57_EXCEPTION2( ErrorBadNodeDowncast, "nodeType=" + toString( n.type() ) );
    }
 
-   // Set our shared_ptr to the downcast shared_ptr
-   impl_ = std::static_pointer_cast<IntegerNodeImpl>( n.impl() );
-}
+   /*!
+   @brief Upcast a IntegerNode handle to a generic Node handle.
 
-/// @cond documentNonPublic The following isn't part of the API, and isn't documented.
-IntegerNode::IntegerNode( std::shared_ptr<IntegerNodeImpl> ni ) : impl_( ni )
-{
+   @details
+   An upcast is always safe, and the compiler can automatically insert it for initializations of
+   Node variables and Node function arguments.
+
+   @return A smart Node handle referencing the underlying object.
+
+   @throw No E57Exceptions.
+
+   @see explanation in Node, Node::type(), IntegerNode(const Node&)
+   */
+   IntegerNode::operator Node() const
+   {
+      // Upcast from shared_ptr<IntegerNodeImpl> to SharedNodeImplPtr and construct a Node object
+      return Node( impl_ );
+   }
+
+   /*!
+   @brief Downcast a generic Node handle to a IntegerNode handle.
+
+   @param [in] n The generic handle to downcast.
+
+   @details
+   The handle @a n must be for an underlying IntegerNode, otherwise an exception is thrown. In
+   designs that need to avoid the exception, use Node::type() to determine the actual type of the @a
+   n before downcasting. This function must be explicitly called (c++ compiler cannot insert it
+   automatically).
+
+   @throw ::ErrorBadNodeDowncast (n/c)
+
+   @see Node::type(), IntegerNode::operator Node()
+   */
+   IntegerNode::IntegerNode( const Node &n )
+   {
+      if ( n.type() != TypeInteger )
+      {
+         throw E57_EXCEPTION2( ErrorBadNodeDowncast, "nodeType=" + toString( n.type() ) );
+      }
+
+      // Set our shared_ptr to the downcast shared_ptr
+      impl_ = std::static_pointer_cast<IntegerNodeImpl>( n.impl() );
+   }
+
+   /// @cond documentNonPublic The following isn't part of the API, and isn't documented.
+   IntegerNode::IntegerNode( std::shared_ptr<IntegerNodeImpl> ni ) : impl_( ni )
+   {
+   }
+   /// @endcond
 }
-/// @endcond

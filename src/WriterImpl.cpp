@@ -1365,4 +1365,4 @@ namespace e57
 
       return proto;
    }
-} // end namespace e57
+}

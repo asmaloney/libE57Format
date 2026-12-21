@@ -50,90 +50,89 @@ namespace e57
 
       Success = 0, ///< operation was successful
 
-      ErrorBadCVHeader = 1,           ///< a CompressedVector binary header was bad
-      ErrorBadCVPacket = 2,           ///< a CompressedVector binary packet was bad
-      ErrorChildIndexOutOfBounds = 3, ///< a numerical index identifying a child was out of bounds
-      ErrorSetTwice = 4,              ///< attempted to set an existing child element to a new value
+      ErrorBadCVHeader,           ///< a CompressedVector binary header was bad
+      ErrorBadCVPacket,           ///< a CompressedVector binary packet was bad
+      ErrorChildIndexOutOfBounds, ///< a numerical index identifying a child was out of bounds
+      ErrorSetTwice,              ///< attempted to set an existing child element to a new value
 
       /// @brief attempted to add an element that would have made the children of a homogeneous
       /// ::TypeVector have different types
-      ErrorHomogeneousViolation = 5,
+      ErrorHomogeneousViolation,
 
       /// a value could not be represented in the requested type
-      ErrorValueNotRepresentable = 6,
+      ErrorValueNotRepresentable,
 
       /// after scaling the result could not be represented in the requested type
-      ErrorScaledValueNotRepresentable = 7,
+      ErrorScaledValueNotRepresentable,
 
       /// a 64 bit IEEE float was too large to store in a 32 bit IEEE float
-      ErrorReal64TooLarge = 8,
+      ErrorReal64TooLarge,
 
       /// expecting numeric representation in user's buffer, found ustring
-      ErrorExpectingNumeric = 9,
+      ErrorExpectingNumeric,
 
       /// expecting string representation in user's buffer, found numeric
-      ErrorExpectingUString = 10,
+      ErrorExpectingUString,
 
-      ErrorInternal = 11,       ///< An unrecoverable inconsistent internal state was detected
-      ErrorBadXMLFormat = 12,   ///< E57 primitive not encoded in XML correctly
-      ErrorXMLParser = 13,      ///< XML not well formed
-      ErrorBadAPIArgument = 14, ///< bad API function argument provided by user
-      ErrorFileReadOnly = 15,   ///< can't modify read only file
-      ErrorBadChecksum = 16,    ///< checksum mismatch, file is corrupted
-      ErrorOpenFailed = 17,     ///< open() failed
-      ErrorCloseFailed = 18,    ///< close() failed
-      ErrorReadFailed = 19,     ///< read() failed
-      ErrorWriteFailed = 20,    ///< write() failed
-      ErrorSeekFailed = 21,     ///< lseek() failed
-      ErrorPathUndefined = 22,  ///< element path well formed but not defined
-      ErrorBadBuffer = 23,      ///< bad SourceDestBuffer
+      ErrorInternal,       ///< An unrecoverable inconsistent internal state was detected
+      ErrorBadXMLFormat,   ///< E57 primitive not encoded in XML correctly
+      ErrorXMLParser,      ///< XML not well formed
+      ErrorBadAPIArgument, ///< bad API function argument provided by user
+      ErrorFileReadOnly,   ///< can't modify read only file
+      ErrorBadChecksum,    ///< checksum mismatch, file is corrupted
+      ErrorOpenFailed,     ///< open() failed
+      ErrorCloseFailed,    ///< close() failed
+      ErrorReadFailed,     ///< read() failed
+      ErrorWriteFailed,    ///< write() failed
+      ErrorSeekFailed,     ///< lseek() failed
+      ErrorPathUndefined,  ///< element path well formed but not defined
+      ErrorBadBuffer,      ///< bad SourceDestBuffer
 
       /// no buffer specified for an element in CompressedVectorNode during write
-      ErrorNoBufferForElement = 24,
+      ErrorNoBufferForElement,
 
-      ErrorBufferSizeMismatch = 25,       ///< SourceDestBuffers not all same size
-      ErrorBufferDuplicatePathName = 26,  ///< duplicate pathname in CompressedVectorNode read/write
-      ErrorBadFileSignature = 27,         ///< file signature not "ASTM-E57"
-      ErrorUnknownFileVersion = 28,       ///< incompatible file version
-      ErrorBadFileLength = 29,            ///< size in file header not same as actual
-      ErrorXMLParserInit = 30,            ///< XML parser failed to initialize
-      ErrorDuplicateNamespacePrefix = 31, ///< namespace prefix already defined
-      ErrorDuplicateNamespaceURI = 32,    ///< namespace URI already defined
-      ErrorBadPrototype = 33,             ///< bad prototype in CompressedVectorNode
-      ErrorBadCodecs = 34,                ///< bad codecs in CompressedVectorNode
-      ErrorValueOutOfBounds = 35,         ///< element value out of min/max bounds
+      ErrorBufferSizeMismatch,       ///< SourceDestBuffers not all same size
+      ErrorBufferDuplicatePathName,  ///< duplicate pathname in CompressedVectorNode read/write
+      ErrorBadFileSignature,         ///< file signature not "ASTM-E57"
+      ErrorUnknownFileVersion,       ///< incompatible file version
+      ErrorBadFileLength,            ///< size in file header not same as actual
+      ErrorXMLParserInit,            ///< XML parser failed to initialize
+      ErrorDuplicateNamespacePrefix, ///< namespace prefix already defined
+      ErrorDuplicateNamespaceURI,    ///< namespace URI already defined
+      ErrorBadPrototype,             ///< bad prototype in CompressedVectorNode
+      ErrorBadCodecs,                ///< bad codecs in CompressedVectorNode
+      ErrorValueOutOfBounds,         ///< element value out of min/max bounds
 
       /// conversion required to assign element value, but not requested
-      ErrorConversionRequired = 36,
+      ErrorConversionRequired,
 
-      ErrorNotImplemented = 38,         ///< functionality not implemented
-      ErrorBadNodeDowncast = 39,        ///< bad downcast from Node to specific node type
-      ErrorWriterNotOpen = 40,          ///< CompressedVectorWriter is no longer open
-      ErrorReaderNotOpen = 41,          ///< CompressedVectorReader is no longer open
-      ErrorNodeUnattached = 42,         ///< node is not yet attached to tree of ImageFile
-      ErrorAlreadyHasParent = 43,       ///< node already has a parent
-      ErrorDifferentDestImageFile = 44, ///< nodes were constructed with different destImageFiles
-      ErrorImageFileNotOpen = 45,       ///< destImageFile is no longer open
+      ErrorNotImplemented,         ///< functionality not implemented
+      ErrorBadNodeDowncast,        ///< bad downcast from Node to specific node type
+      ErrorWriterNotOpen,          ///< CompressedVectorWriter is no longer open
+      ErrorReaderNotOpen,          ///< CompressedVectorReader is no longer open
+      ErrorNodeUnattached,         ///< node is not yet attached to tree of ImageFile
+      ErrorAlreadyHasParent,       ///< node already has a parent
+      ErrorDifferentDestImageFile, ///< nodes were constructed with different destImageFiles
+      ErrorImageFileNotOpen,       ///< destImageFile is no longer open
 
       /// SourceDestBuffers not compatible with previously given ones
-      ErrorBuffersNotCompatible = 46,
+      ErrorBuffersNotCompatible,
 
-      ErrorTooManyWriters = 47,      ///< too many open CompressedVectorWriters of an ImageFile
-      ErrorTooManyReaders = 48,      ///< too many open CompressedVectorReaders of an ImageFile
-      ErrorBadConfiguration = 49,    ///< bad configuration string
-      ErrorInvarianceViolation = 50, ///< class invariance constraint violation in debug mode
+      ErrorTooManyWriters,      ///< too many open CompressedVectorWriters of an ImageFile
+      ErrorTooManyReaders,      ///< too many open CompressedVectorReaders of an ImageFile
+      ErrorBadConfiguration,    ///< bad configuration string
+      ErrorInvarianceViolation, ///< class invariance constraint violation in debug mode
 
       /// an invalid node type was passed in Data3D pointFields
-      ErrorInvalidNodeType = 51,
+      ErrorInvalidNodeType,
 
       /// passed an invalid value in Data3D pointFields
-      ErrorInvalidData3DValue = 52,
+      ErrorInvalidData3DValue,
 
       /// Older versions of this library (and E57RefImpl) incorrectly set the "fileOffset" to 0
       /// when "recordCount" is 0. "fileOffset" must be greater than 0 (Table 9 in the standard).
-      ErrorData3DReadInvalidZeroRecords = 53,
+      ErrorData3DReadInvalidZeroRecords,
 
-      // These refine ErrorBadPathName
       ErrorPathNameEmpty,                  ///< E57 path name is empty
       ErrorPathNameMalformed,              ///< E57 path name is not well formed
       ErrorPathNameExtensionNotRegistered, ///< E57 path name uses an unregistered extension

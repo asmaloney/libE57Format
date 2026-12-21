@@ -15,13 +15,6 @@ jobs:
             build_shared: OFF
             build_test: ON
             validation_level: 2
-          - name: 🍏 macOS (Clang, no validation - Release)
-            os: macos-latest
-            platform: macos
-            build_type: Release
-            build_shared: OFF
-            build_test: ON
-            validation_level: 0 # build one with no validation
           - name: 🍏 macOS (Clang, Shared - Release)
             os: macos-latest
             platform: macos
@@ -37,6 +30,13 @@ jobs:
             build_shared: OFF
             build_test: ON
             validation_level: 2
+          - name: 🐧 Linux (GCC, no validation - Release)
+            os: ubuntu-latest
+            platform: linux
+            build_type: Release
+            build_shared: OFF
+            build_test: ON
+            validation_level: 0 # build one with no validation
           - name: 🐧 Linux (GCC, extra validation - Release)
             os: ubuntu-latest
             platform: linux

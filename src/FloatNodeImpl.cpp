@@ -137,8 +137,7 @@ namespace e57
       // don't checkImageFileOpen
 
       // We are a leaf node, so verify that we are listed in set (either relative or absolute form)
-      if ( pathNames.find( relativePathName( origin ) ) == pathNames.end() &&
-           pathNames.find( pathName() ) == pathNames.end() )
+      if ( !pathNames.contains( relativePathName( origin ) ) && !pathNames.contains( pathName() ) )
       {
          throw E57_EXCEPTION2( ErrorNoBufferForElement, "this->pathName=" + this->pathName() );
       }

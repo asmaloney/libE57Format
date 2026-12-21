@@ -167,7 +167,7 @@ namespace e57
 
       // We are a leaf node, so verify that we are listed in set. ???true for
       // blobs? what exception get if try blob in compressedvector?
-      if ( pathNames.find( relativePathName( origin ) ) == pathNames.end() )
+      if ( !pathNames.contains( relativePathName( origin ) ) )
       {
          throw E57_EXCEPTION2( ErrorNoBufferForElement, "this->pathName=" + this->pathName() );
       }

@@ -48,7 +48,7 @@ namespace e57
    {
       _validateData3DNodeTypes( data3D );
 
-      constexpr bool cIsFloat = std::is_same<COORDTYPE, float>::value;
+      constexpr bool cIsFloat = std::is_same_v<COORDTYPE, float>;
 
       // IF point range node type is not ScaledInteger
       // THEN make sure the proper floating point type is set

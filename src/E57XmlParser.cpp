@@ -188,7 +188,7 @@ namespace e57
          // size_t is smaller than int64_t, calculate max that size_t can hold
          const int64_t size_max = std::numeric_limits<size_t>::max();
 
-         available_size = std::min( size_max, available );
+         available_size = static_cast<size_t>( std::min( size_max, available ) );
       }
 
       size_t readCount = std::min( maxToRead_size, available_size );

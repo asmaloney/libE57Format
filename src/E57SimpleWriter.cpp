@@ -56,7 +56,6 @@ namespace
       constexpr COORDTYPE cMax = std::numeric_limits<COORDTYPE>::max();
 
       // For readability
-      const bool cUsingCartesian = pointFields.cartesianXField;
       const bool cUsingSpherical = pointFields.sphericalRangeField;
 
       // IF we are using cartesian coordinates
@@ -72,7 +71,8 @@ namespace
 
       const bool cCartesianBoundsSetByUser =
          ( ioData3DHeader.cartesianBounds != e57::CartesianBounds{} );
-      const bool cWriteCartesianBounds = cUsingCartesian && !cCartesianBoundsSetByUser;
+      const bool cWriteCartesianBounds =
+         pointFields.cartesianFieldsEnabled && !cCartesianBoundsSetByUser;
 
       // IF we are using spherical coordinates
       // AND we haven't set our bounds
@@ -197,7 +197,7 @@ namespace e57
          }
       }
 
-      if ( inData3D.pointFields.cartesianXField || inData3D.pointFields.sphericalRangeField )
+      if ( inData3D.pointFields.cartesianFieldsEnabled || inData3D.pointFields.sphericalRangeField )
       {
          if ( inData3D.pointFields.pointRangeNodeType == NumericalNodeType::Integer )
          {

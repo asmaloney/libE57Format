@@ -132,12 +132,8 @@ TEST( SimpleData, ReadWrite )
    EXPECT_EQ( originalData3DHeader.cartesianBounds, copyData3DHeader.cartesianBounds );
    EXPECT_EQ( originalData3DHeader.sphericalBounds, copyData3DHeader.sphericalBounds );
 
-   EXPECT_EQ( originalData3DHeader.pointFields.cartesianXField,
-              copyData3DHeader.pointFields.cartesianXField );
-   EXPECT_EQ( originalData3DHeader.pointFields.cartesianYField,
-              copyData3DHeader.pointFields.cartesianYField );
-   EXPECT_EQ( originalData3DHeader.pointFields.cartesianZField,
-              copyData3DHeader.pointFields.cartesianZField );
+   EXPECT_EQ( originalData3DHeader.pointFields.cartesianFieldsEnabled,
+              copyData3DHeader.pointFields.cartesianFieldsEnabled );
    EXPECT_EQ( originalData3DHeader.pointFields.cartesianInvalidStateField,
               copyData3DHeader.pointFields.cartesianInvalidStateField );
 

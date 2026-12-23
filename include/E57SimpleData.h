@@ -322,12 +322,8 @@ namespace e57
    /// @brief Used to interrogate if standardized fields are available
    struct E57_DLL PointStandardizedFieldsAvailable
    {
-      /// Indicates that the PointRecord cartesianX field is active
-      bool cartesianXField = false;
-      /// Indicates that the PointRecord cartesianY field is active
-      bool cartesianYField = false;
-      /// Indicates that the PointRecord cartesianZ field is active
-      bool cartesianZField = false;
+      /// Indicates that the PointRecord cartesianX, cartesianY, and cartesianZ fields are active
+      bool cartesianFieldsEnabled = false;
       /// Indicates that the PointRecord cartesianInvalidState field is active
       bool cartesianInvalidStateField = false;
 

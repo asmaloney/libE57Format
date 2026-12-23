@@ -69,11 +69,7 @@ namespace e57
       const auto cPointCount = data3D.pointCount;
 
       // If any are defined, they must all be defined
-      const bool hasCartesian = data3D.pointFields.cartesianXField ||
-                                data3D.pointFields.cartesianYField ||
-                                data3D.pointFields.cartesianZField;
-
-      if ( hasCartesian )
+      if ( data3D.pointFields.cartesianFieldsEnabled )
       {
          cartesianX = new COORDTYPE[cPointCount];
          cartesianY = new COORDTYPE[cPointCount];

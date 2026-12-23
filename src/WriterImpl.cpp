@@ -1109,11 +1109,7 @@ namespace e57
       };
 
       // If any are defined, they must all be defined
-      const bool hasCartesian = data3DHeader.pointFields.cartesianXField ||
-                                data3DHeader.pointFields.cartesianYField ||
-                                data3DHeader.pointFields.cartesianZField;
-
-      if ( hasCartesian )
+      if ( data3DHeader.pointFields.cartesianFieldsEnabled )
       {
          proto.set( "cartesianX", getPointProto( data3DHeader.cartesianBounds.xMinimum,
                                                  data3DHeader.cartesianBounds.xMaximum ) );

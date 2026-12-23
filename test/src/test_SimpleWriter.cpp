@@ -79,7 +79,7 @@ namespace
    // Just used to avoid a bunch of repetition.
    inline void setUsingColouredCartesianPoints( e57::Data3D &ioHeader )
    {
-      ioHeader.pointFields.cartesianXField = true;
+      ioHeader.pointFields.cartesianFieldsEnabled = true;
 
       ioHeader.pointFields.colorRedField = true;
 
@@ -159,7 +159,7 @@ TEST( SimpleWriter, ZeroPoints )
    header.pointCount = cNumPoints;
 
    // For a valid file, we need to specify cartesian or spherical.
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    e57::Data3DPointsDouble pointsData( header );
 
@@ -183,7 +183,7 @@ TEST( SimpleWriter, InvalidData3DValueCartesian )
    e57::Data3D header;
    header.guid = "Invalid Data3D Value Cartesian Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
    header.pointFields.pointRangeNodeType = e57::NumericalNodeType::ScaledInteger;
 
    // since we are requesting a scaled int, leaving pointRangeScale as 0.0 should throw an exception
@@ -411,7 +411,7 @@ TEST( SimpleWriter, MultipleScans )
 
    e57::Data3D header;
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    e57::Data3DPointsFloat pointsData( header );
 
@@ -474,7 +474,7 @@ TEST( SimpleWriter, CartesianPoints )
    e57::Data3D header;
    header.guid = "Cartesian Points Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    e57::Data3DPointsFloat pointsData( header );
 
@@ -552,7 +552,7 @@ TEST( SimpleWriter, MinMaxIssuesCartesianFloat )
    e57::Data3D header;
    header.guid = "Cartesian Points Min/Max Float Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    // Using any of these (as ScaledInteger) without setting their min/max explicitly should not fail
    header.pointFields.pointRangeNodeType = e57::NumericalNodeType::ScaledInteger;
@@ -666,7 +666,7 @@ TEST( SimpleWriter, MinMaxOverwriteUserDataFloat )
    e57::Data3D header;
    header.guid = "Min/Max Overwrite User Data Float Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    // Set a min/max on the time field
    header.pointFields.timeStampField = true;
@@ -717,7 +717,7 @@ TEST( SimpleWriter, MinMaxIssuesIntegerNode )
    e57::Data3D header;
    header.guid = "MinMax Issues Integer Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    header.pointFields.intensityField = true;
    header.pointFields.intensityNodeType = e57::NumericalNodeType::Integer;
@@ -768,7 +768,7 @@ TEST( SimpleWriter, MinMaxIssuesScaledIntegerNode )
    e57::Data3D header;
    header.guid = "MinMax Issues Scaled Integer Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    header.pointFields.timeStampField = true;
    header.pointFields.timeNodeType = e57::NumericalNodeType::ScaledInteger;
@@ -816,7 +816,7 @@ TEST( SimpleWriter, MinMaxIssuesFloatNode )
    e57::Data3D header;
    header.guid = "MinMax Issues Float Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    header.pointFields.timeStampField = true;
 
@@ -863,7 +863,7 @@ TEST( SimpleWriter, ConstantIntegerNodeException )
    e57::Data3D header;
    header.guid = "Constant Integer Node Exception Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.cartesianXField = true;
+   header.pointFields.cartesianFieldsEnabled = true;
 
    header.pointFields.timeStampField = true;
    header.pointFields.timeNodeType = e57::NumericalNodeType::ScaledInteger;

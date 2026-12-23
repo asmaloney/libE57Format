@@ -1122,11 +1122,7 @@ namespace e57
       }
 
       // If any are defined, they must all be defined
-      const bool hasSpherical = data3DHeader.pointFields.sphericalRangeField ||
-                                data3DHeader.pointFields.sphericalAzimuthField ||
-                                data3DHeader.pointFields.sphericalElevationField;
-
-      if ( hasSpherical )
+      if ( data3DHeader.pointFields.sphericalFieldsEnabled )
       {
          const auto getAngleProto = [this, &data3DHeader]( double angleMin,
                                                            double angleMax ) -> Node {

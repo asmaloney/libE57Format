@@ -327,12 +327,9 @@ namespace e57
       /// Indicates that the PointRecord cartesianInvalidState field is active
       bool cartesianInvalidStateField = false;
 
-      /// Indicates that the PointRecord sphericalRange field is active
-      bool sphericalRangeField = false;
-      /// Indicates that the PointRecord sphericalAzimuth field is active
-      bool sphericalAzimuthField = false;
-      /// Indicates that the PointRecord sphericalElevation field is active
-      bool sphericalElevationField = false;
+      /// Indicates that the PointRecord sphericalRange, sphericalAzimuth, and sphericalElevation
+      /// fields are active
+      bool sphericalFieldsEnabled = false;
       /// Indicates that the PointRecord sphericalInvalidState field is active
       bool sphericalInvalidStateField = false;
 

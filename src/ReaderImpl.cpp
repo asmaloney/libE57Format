@@ -912,13 +912,15 @@ namespace e57
 
    static void readPrototypeSphericalData( const StructureNode &proto, Data3D &data3DHeader )
    {
-      data3DHeader.pointFields.sphericalRangeField = proto.isDefined( "sphericalRange" );
-      data3DHeader.pointFields.sphericalAzimuthField = proto.isDefined( "sphericalAzimuth" );
-      data3DHeader.pointFields.sphericalElevationField = proto.isDefined( "sphericalElevation" );
+      // These three fields operate as a group. If one is defined, they all must be.
+      data3DHeader.pointFields.sphericalFieldsEnabled = proto.isDefined( "sphericalRange" ) ||
+                                                        proto.isDefined( "sphericalAzimuth" ) ||
+                                                        proto.isDefined( "sphericalElevation" );
+
       data3DHeader.pointFields.sphericalInvalidStateField =
          proto.isDefined( "sphericalInvalidState" );
 
-      if ( data3DHeader.pointFields.sphericalRangeField )
+      if ( data3DHeader.pointFields.sphericalFieldsEnabled )
       {
          const auto sphericalRangeProto = proto.get( "sphericalRange" );
 
@@ -964,10 +966,7 @@ namespace e57
                                         toString( sphericalRangeProto.type() ) );
                break;
          }
-      }
 
-      if ( data3DHeader.pointFields.sphericalAzimuthField )
-      {
          const auto sphericalAzimuthProto = proto.get( "sphericalAzimuth" );
 
          switch ( sphericalAzimuthProto.type() )

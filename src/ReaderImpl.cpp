@@ -854,9 +854,10 @@ namespace e57
 
    static void readPrototypeCartesianData( const StructureNode &proto, Data3D &data3DHeader )
    {
-      data3DHeader.pointFields.cartesianXField = proto.isDefined( "cartesianX" );
-      data3DHeader.pointFields.cartesianYField = proto.isDefined( "cartesianY" );
-      data3DHeader.pointFields.cartesianZField = proto.isDefined( "cartesianZ" );
+      // These three fields operate as a group. If one is defined, they all must be.
+      data3DHeader.pointFields.cartesianFieldsEnabled = proto.isDefined( "cartesianX" ) ||
+                                                        proto.isDefined( "cartesianY" ) ||
+                                                        proto.isDefined( "cartesianZ" );
       data3DHeader.pointFields.cartesianInvalidStateField =
          proto.isDefined( "cartesianInvalidState" );
 

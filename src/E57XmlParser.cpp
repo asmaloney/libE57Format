@@ -178,28 +178,17 @@ namespace e57
       size_t available_size;
 
       // Assign to var to avoid MSVC warning
-      // This section can be simplified in C++17 using a "constexpr if".
-      constexpr bool cSizeCheck = ( sizeof( size_t ) >= sizeof( int64_t ) );
-      if ( cSizeCheck )
+      if constexpr ( sizeof( size_t ) >= sizeof( int64_t ) )
       {
          // size_t is at least as big as int64_t
          available_size = static_cast<size_t>( available );
       }
       else
       {
-         // size_t is smaller than int64_t, Calc max that size_t can hold
+         // size_t is smaller than int64_t, calculate max that size_t can hold
          const int64_t size_max = std::numeric_limits<size_t>::max();
 
-         // read smaller of size_max, available
-         //??? redo
-         if ( size_max < available )
-         {
-            available_size = static_cast<size_t>( size_max );
-         }
-         else
-         {
-            available_size = static_cast<size_t>( available );
-         }
+         available_size = static_cast<size_t>( std::min( size_max, available ) );
       }
 
       size_t readCount = std::min( maxToRead_size, available_size );

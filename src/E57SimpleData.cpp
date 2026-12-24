@@ -148,10 +148,7 @@ namespace e57
       }
 
       // If any are defined, they must all be defined
-      const bool hasEXTNormals = data3D.pointFields.normalXField ||
-                                 data3D.pointFields.normalYField || data3D.pointFields.normalZField;
-
-      if ( hasEXTNormals )
+      if ( data3D.pointFields.normalFieldsEnabled )
       {
          normalX = new float[cPointCount];
          normalY = new float[cPointCount];

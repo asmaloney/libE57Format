@@ -423,12 +423,9 @@ namespace e57
       /// Indicates that the PointRecord @a isColorInvalid field is active
       bool isColorInvalidField = false;
 
-      /// Indicates that the PointRecord @a nor:normalX field is active
-      bool normalXField = false;
-      /// Indicates that the PointRecord @a nor:normalY field is active
-      bool normalYField = false;
-      /// Indicates that the PointRecord @a nor:normalZ field is active
-      bool normalZField = false;
+      /// Indicates that the PointRecord @a nor:normalX, @a nor:normalY, and @a nor:normalZ fields
+      /// are active
+      bool normalFieldsEnabled = false;
    };
 
    /// @brief Stores the top-level information for a single lidar scan

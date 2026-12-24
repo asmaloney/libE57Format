@@ -1223,9 +1223,10 @@ namespace e57
          return;
       }
 
-      data3DHeader.pointFields.normalXField = proto.isDefined( "nor:normalX" );
-      data3DHeader.pointFields.normalYField = proto.isDefined( "nor:normalY" );
-      data3DHeader.pointFields.normalZField = proto.isDefined( "nor:normalZ" );
+      // These three fields operate as a group. If one is defined, they all must be.
+      data3DHeader.pointFields.normalFieldsEnabled = proto.isDefined( "nor:normalX" ) ||
+                                                     proto.isDefined( "nor:normalY" ) ||
+                                                     proto.isDefined( "nor:normalZ" );
    }
 
    ReaderImpl::ReaderImpl( const ustring &filePath, const ReaderOptions &options ) :

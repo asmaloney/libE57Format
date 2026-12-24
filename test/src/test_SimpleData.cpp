@@ -185,12 +185,8 @@ TEST( SimpleData, ReadWrite )
    EXPECT_EQ( originalData3DHeader.pointFields.isColorInvalidField,
               copyData3DHeader.pointFields.isColorInvalidField );
 
-   EXPECT_EQ( originalData3DHeader.pointFields.normalXField,
-              copyData3DHeader.pointFields.normalXField );
-   EXPECT_EQ( originalData3DHeader.pointFields.normalYField,
-              copyData3DHeader.pointFields.normalYField );
-   EXPECT_EQ( originalData3DHeader.pointFields.normalZField,
-              copyData3DHeader.pointFields.normalZField );
+   EXPECT_EQ( originalData3DHeader.pointFields.normalFieldsEnabled,
+              copyData3DHeader.pointFields.normalFieldsEnabled );
 
    EXPECT_EQ( originalData3DHeader.pointCount, copyData3DHeader.pointCount );
 

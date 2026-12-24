@@ -1333,11 +1333,7 @@ namespace e57
       // E57_EXT_surface_normals
       // See: http://www.libe57.org/E57_EXT_surface_normals.txt
       // If any are defined, they must all be defined
-      const bool hasEXTNormals = data3DHeader.pointFields.normalXField ||
-                                 data3DHeader.pointFields.normalYField ||
-                                 data3DHeader.pointFields.normalZField;
-
-      if ( hasEXTNormals )
+      if ( data3DHeader.pointFields.normalFieldsEnabled )
       {
          // make sure we declare the extension before using the fields with prefix
          if ( !imf_.extensionsLookupPrefix( "nor" ) )

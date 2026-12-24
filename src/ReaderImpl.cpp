@@ -1164,9 +1164,9 @@ namespace e57
 
    static void readPrototypeColourData( const StructureNode &proto, Data3D &data3DHeader )
    {
-      data3DHeader.pointFields.colorRedField = proto.isDefined( "colorRed" );
-      data3DHeader.pointFields.colorGreenField = proto.isDefined( "colorGreen" );
-      data3DHeader.pointFields.colorBlueField = proto.isDefined( "colorBlue" );
+      data3DHeader.pointFields.colourFieldsEnabled = proto.isDefined( "colorRed" ) ||
+                                                     proto.isDefined( "colorGreen" ) ||
+                                                     proto.isDefined( "colorBlue" );
       data3DHeader.pointFields.isColorInvalidField = proto.isDefined( "isColorInvalid" );
 
       readColourRangesFromPrototype( "colorRed", proto, data3DHeader.colorLimits.colorRedMinimum,

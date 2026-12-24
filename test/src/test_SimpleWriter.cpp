@@ -222,6 +222,7 @@ TEST( SimpleWriter, SphericalInvalidData3DValue )
    delete writer;
 }
 
+// Checks that we throw exceptions when the spherical data is out of range
 TEST( SimpleWriter, SphericalOutOfRange )
 {
    e57::WriterOptions options;
@@ -264,6 +265,54 @@ TEST( SimpleWriter, SphericalOutOfRange )
    header.sphericalBounds.elevationMinimum = 1.0;
    header.sphericalBounds.azimuthEnd = 2 * M_PI;
    E57_ASSERT_THROW( writer->WriteData3DData( header, pointsData ) );
+
+   delete writer;
+}
+
+// Checks that we throw exceptions when the spherical data is out of range
+// Same as previous test, but using the NewData3D() writing style
+TEST( SimpleWriter, SphericalOutOfRangeNewData3D )
+{
+   e57::WriterOptions options;
+   options.guid = "Spherical Out Of Range NewData3D GUID";
+
+   e57::Writer *writer = nullptr;
+
+   E57_ASSERT_NO_THROW(
+      writer = new e57::Writer( "./write-tests/SphericalOutOfRangeNewData3D.e57", options ) );
+
+   constexpr uint16_t cNumPoints = 1;
+
+   e57::Data3D header;
+   header.guid = "Spherical Out Of Range NewData3D Header GUID";
+   header.pointCount = cNumPoints;
+   header.pointFields.sphericalFieldsEnabled = true;
+
+   header.sphericalBounds.rangeMinimum = 1.0;
+   header.sphericalBounds.rangeMaximum = 1.0;
+   header.sphericalBounds.elevationMinimum = 1.0;
+   header.sphericalBounds.elevationMaximum = 1.0;
+   header.sphericalBounds.azimuthStart = 1.0;
+   header.sphericalBounds.azimuthEnd = 1.0;
+
+   e57::Data3DPointsDouble pointsData( header );
+   pointsData.sphericalRange[0] = 0.0;
+   pointsData.sphericalElevation[0] = 0.0;
+   pointsData.sphericalAzimuth[0] = 0.0;
+
+   // Throw on range max < min
+   header.sphericalBounds.rangeMaximum = 0.5;
+   E57_ASSERT_THROW( writer->NewData3D( header ); );
+
+   // Throw on elevation out of range
+   header.sphericalBounds.rangeMaximum = 1.0;
+   header.sphericalBounds.elevationMinimum = -2 * M_PI;
+   E57_ASSERT_THROW( writer->NewData3D( header ); );
+
+   // Throw on azimuth out of range
+   header.sphericalBounds.elevationMinimum = 1.0;
+   header.sphericalBounds.azimuthEnd = 2 * M_PI;
+   E57_ASSERT_THROW( writer->NewData3D( header ); );
 
    delete writer;
 }
@@ -495,6 +544,7 @@ TEST( SimpleWriter, CartesianPoints )
    delete writer;
 }
 
+// Test writing coloured cartesian points
 TEST( SimpleWriter, ColouredCartesianPoints )
 {
    e57::WriterOptions options;
@@ -528,6 +578,58 @@ TEST( SimpleWriter, ColouredCartesianPoints )
    }
 
    writer->WriteData3DData( header, pointsData );
+
+   delete writer;
+}
+
+// Test writing coloured cartesian points
+// Same as previous test, but using the NewData3D() writing style
+TEST( SimpleWriter, ColouredCartesianPointsNewData3D )
+{
+   e57::WriterOptions options;
+   options.guid = "Coloured Cartesian Points NewData3D File GUID";
+
+   e57::Writer *writer = nullptr;
+
+   E57_ASSERT_NO_THROW( writer = new e57::Writer(
+                           "./write-tests/ColouredCartesianPointsNewData3D-1025.e57", options ) );
+
+   constexpr int64_t cNumPoints = 1025;
+
+   e57::Data3D header;
+   header.guid = "Coloured Cartesian Points NewData3D Header GUID";
+   header.pointCount = cNumPoints;
+
+   setUsingColouredCartesianPoints( header );
+
+   e57::Data3DPointsFloat pointsData( header );
+
+   for ( int64_t i = 0; i < cNumPoints; ++i )
+   {
+      auto floati = static_cast<float>( i );
+      pointsData.cartesianX[i] = floati;
+      pointsData.cartesianY[i] = floati;
+      pointsData.cartesianZ[i] = floati;
+
+      pointsData.colorRed[i] = 0;
+      pointsData.colorGreen[i] = 0;
+      pointsData.colorBlue[i] = 255;
+   }
+
+   try
+   {
+      int64_t index = writer->NewData3D( header );
+
+      e57::CompressedVectorWriter cvWriter =
+         writer->SetUpData3DPointsData( index, cNumPoints, pointsData );
+
+      cvWriter.write( cNumPoints );
+      cvWriter.close();
+   }
+   catch ( e57::E57Exception &err )
+   {
+      FAIL() << err.errorStr() << ": " << err.context();
+   }
 
    delete writer;
 }

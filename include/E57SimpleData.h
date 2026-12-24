@@ -417,12 +417,9 @@ namespace e57
       /// to scale the numbers and it must be > 0.0.
       double intensityScale = 0.0;
 
-      /// Indicates that the PointRecord @a colorRed field is active
-      bool colorRedField = false;
-      /// Indicates that the PointRecord @a colorGreen field is active
-      bool colorGreenField = false;
-      /// Indicates that the PointRecord @a colorBlue field is active
-      bool colorBlueField = false;
+      /// Indicates that the PointRecord @a colorRed, @a colorGreen, and @a colorBlue fields are
+      /// active
+      bool colourFieldsEnabled = false;
       /// Indicates that the PointRecord @a isColorInvalid field is active
       bool isColorInvalidField = false;
 

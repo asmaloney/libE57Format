@@ -92,11 +92,7 @@ namespace e57
       }
 
       // If any are defined, they must all be defined
-      const bool hasColour = data3D.pointFields.colorRedField ||
-                             data3D.pointFields.colorGreenField ||
-                             data3D.pointFields.colorBlueField;
-
-      if ( hasColour )
+      if ( data3D.pointFields.colourFieldsEnabled )
       {
          colorRed = new uint16_t[cPointCount];
          colorGreen = new uint16_t[cPointCount];

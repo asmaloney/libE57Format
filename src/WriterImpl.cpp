@@ -1222,11 +1222,7 @@ namespace e57
       }
 
       // If any are defined, they must all be defined
-      const bool hasColour = data3DHeader.pointFields.colorRedField ||
-                             data3DHeader.pointFields.colorGreenField ||
-                             data3DHeader.pointFields.colorBlueField;
-
-      if ( hasColour )
+      if ( data3DHeader.pointFields.colourFieldsEnabled )
       {
          proto.set( "colorRed",
                     IntegerNode(

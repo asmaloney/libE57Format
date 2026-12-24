@@ -81,7 +81,7 @@ namespace
    {
       ioHeader.pointFields.cartesianFieldsEnabled = true;
 
-      ioHeader.pointFields.colorRedField = true;
+      ioHeader.pointFields.colourFieldsEnabled = true;
 
       ioHeader.colorLimits.colorRedMaximum = 255;
       ioHeader.colorLimits.colorGreenMaximum = 255;

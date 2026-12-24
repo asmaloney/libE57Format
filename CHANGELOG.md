@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file. The format 
 
 ## 4.0.0 - _(in progress)_
 
+**Note:** There have been many API-breaking changes around the Simple API in this release to fix some problems, avoid potential errors, and simplify the use of the API.
+
+### Changed
+
+- libE57Format now requires C++20.
+
+- {standards conformance} **E57Simple:** Validate Data3D header passed to `Writer::NewData3D()` and throw an exception if an error is found. This applies the same validation as `Writer::WriteData3DData()`. See `_validateData3D()` in _E57SimpleWriter.cpp_ for the checks. ([#404](https://github.com/asmaloney/libE57Format/pull/404))
+
+- **E57Simple:** Replace the extension `normalXField`, `normalYField`, and `normalZField` with one bool (`normalFieldsEnabled`). If any of these fields is defined, they must all be defined ([extension details](http://www.libe57.org/E57_EXT_surface_normals.txt)). ([#403](https://github.com/asmaloney/libE57Format/pull/403))
+
+- **E57Simple:** Replace `colorRedField`, `colorGreenField`, and `colorBlueField` with one bool (`colourFieldsEnabled`). If any of these fields is defined, they must all be defined (8.4.4.6). ([#402](https://github.com/asmaloney/libE57Format/pull/402))
+
+- **E57Simple:** Replace `sphericalRangeField`, `sphericalAzimuthField`, and `sphericalElevationField` with one bool (`sphericalFieldsEnabled`). If any of these fields is defined, they must all be defined (8.4.4.2). ([#401](https://github.com/asmaloney/libE57Format/pull/401))
+
+- **E57Simple:** Replace `cartesianXField`, `cartesianYField`, and `cartesianZField` with one bool (`cartesianFieldsEnabled`). If any of these fields is defined, they must all be defined (8.4.4.2). ([#400](https://github.com/asmaloney/libE57Format/pull/400))
+
+- Remove all fields, enums, and functions which had been marked `deprecated`.
+
+- Remove explicit values in `ErrorCode` enum (_E57Exception.h_). (I don't imagine anyone relied on these being numbered, but anything's possible!)
+
 ### Fixed
 
 - Fix reading of massive scans (single scan with &gt;~4.3 billion points) on 64-bit builds. This modifies the API by changing some `unsigned int` returns in `CompressedVectorReader` to `size_t`. This also makes `CompressedVectorReader` consistent with `CompressedVectorWriter`. ([#381](https://github.com/asmaloney/libE57Format/pull/381)) (Thanks Matze!)

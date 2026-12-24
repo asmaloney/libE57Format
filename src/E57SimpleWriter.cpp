@@ -492,6 +492,8 @@ namespace e57
 
    int64_t Writer::NewData3D( Data3D &data3DHeader )
    {
+      _validateData3D( data3DHeader );
+
       return impl_->NewData3D( data3DHeader );
    }
 

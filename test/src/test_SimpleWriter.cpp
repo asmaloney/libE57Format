@@ -210,9 +210,7 @@ TEST( SimpleWriter, SphericalInvalidData3DValue )
    e57::Data3D header;
    header.guid = "Spherical Invalid Data3D Value Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.sphericalRangeField = true;
-   header.pointFields.sphericalAzimuthField = true;
-   header.pointFields.sphericalElevationField = true;
+   header.pointFields.sphericalFieldsEnabled = true;
    header.pointFields.angleNodeType = e57::NumericalNodeType::ScaledInteger;
 
    // since we are requesting a scaled int, leaving angleScale as 0.0 should throw an exception
@@ -239,9 +237,7 @@ TEST( SimpleWriter, SphericalOutOfRange )
    e57::Data3D header;
    header.guid = "Spherical Out Of Range Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.sphericalRangeField = true;
-   header.pointFields.sphericalAzimuthField = true;
-   header.pointFields.sphericalElevationField = true;
+   header.pointFields.sphericalFieldsEnabled = true;
 
    header.sphericalBounds.rangeMinimum = 1.0;
    header.sphericalBounds.rangeMaximum = 1.0;
@@ -610,9 +606,7 @@ TEST( SimpleWriter, MinMaxIssuesSphericalDouble )
    e57::Data3D header;
    header.guid = "Spherical Points Min/Max Double Header GUID";
    header.pointCount = cNumPoints;
-   header.pointFields.sphericalRangeField = true;
-   header.pointFields.sphericalAzimuthField = true;
-   header.pointFields.sphericalElevationField = true;
+   header.pointFields.sphericalFieldsEnabled = true;
 
    // Using any of these (as ScaledInteger) without setting their min/max explicitly should not fail
    header.pointFields.pointRangeNodeType = e57::NumericalNodeType::ScaledInteger;

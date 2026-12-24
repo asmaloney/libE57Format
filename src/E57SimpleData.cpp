@@ -109,11 +109,7 @@ namespace e57
       }
 
       // If any are defined, they must all be defined
-      const bool hasSpherical = data3D.pointFields.sphericalRangeField ||
-                                data3D.pointFields.sphericalAzimuthField ||
-                                data3D.pointFields.sphericalElevationField;
-
-      if ( hasSpherical )
+      if ( data3D.pointFields.sphericalFieldsEnabled )
       {
          sphericalRange = new COORDTYPE[cPointCount];
          sphericalAzimuth = new COORDTYPE[cPointCount];

@@ -55,9 +55,6 @@ namespace
       constexpr COORDTYPE cMin = std::numeric_limits<COORDTYPE>::lowest();
       constexpr COORDTYPE cMax = std::numeric_limits<COORDTYPE>::max();
 
-      // For readability
-      const bool cUsingSpherical = pointFields.sphericalRangeField;
-
       // IF we are using cartesian coordinates
       // AND we haven't set our bounds
       // THEN calculate them from the points
@@ -86,7 +83,8 @@ namespace
       sphericalBounds.azimuthEnd = cMin;
 
       const bool cWriteSphericalBounds =
-         cUsingSpherical && ( ioData3DHeader.sphericalBounds == e57::SphericalBounds{} );
+         pointFields.sphericalFieldsEnabled &&
+         ( ioData3DHeader.sphericalBounds == e57::SphericalBounds{} );
 
       // IF we haven't set either min or max timestamp
       // THEN calculate them from the points
@@ -197,22 +195,18 @@ namespace e57
          }
       }
 
-      if ( inData3D.pointFields.cartesianFieldsEnabled || inData3D.pointFields.sphericalRangeField )
+      if ( inData3D.pointFields.pointRangeNodeType == NumericalNodeType::Integer )
       {
-         if ( inData3D.pointFields.pointRangeNodeType == NumericalNodeType::Integer )
-         {
-            throw E57_EXCEPTION2( ErrorInvalidNodeType, "pointRangeNodeType cannot be Integer" );
-         }
-
-         if ( ( inData3D.pointFields.pointRangeNodeType == NumericalNodeType::ScaledInteger ) &&
-              isZero( inData3D.pointFields.pointRangeScale ) )
-         {
-            throw E57_EXCEPTION2( ErrorInvalidData3DValue, "pointRangeScale cannot be 0" );
-         }
+         throw E57_EXCEPTION2( ErrorInvalidNodeType, "pointRangeNodeType cannot be Integer" );
       }
 
-      if ( inData3D.pointFields.sphericalRangeField || inData3D.pointFields.sphericalAzimuthField ||
-           inData3D.pointFields.sphericalElevationField )
+      if ( ( inData3D.pointFields.pointRangeNodeType == NumericalNodeType::ScaledInteger ) &&
+           isZero( inData3D.pointFields.pointRangeScale ) )
+      {
+         throw E57_EXCEPTION2( ErrorInvalidData3DValue, "pointRangeScale cannot be 0" );
+      }
+
+      if ( inData3D.pointFields.sphericalFieldsEnabled )
       {
          if ( inData3D.pointFields.angleNodeType == NumericalNodeType::Integer )
          {
